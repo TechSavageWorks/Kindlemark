@@ -1,0 +1,66 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    # The rules, the page layer and the app's screens all run in Node, with no window.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: scripts/check-root.sh --self-test && scripts/check-root.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rules, worlds, trade and review checks
+        run: |
+          node tests/rules.js
+          node tests/worlds.js
+          node tests/trade.js
+          node tests/review.js
+      - name: The page layer, the mist shader's fingerprint and the app's screens
+        run: node tests/paper.js
+      - name: Two complete computer-only games
+        run: node tests/simulate.js 2
+
+  windows:
+    # Hosted only: the build needs the Rust toolchain, which the overflow build VMs are not known to have.
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/.rusty_v8
+            native/target
+          key: windows-${{ hashFiles('native/Cargo.lock') }}
+      - name: Build
+        run: scripts/ci/build-windows.ps1
+      - name: Play it
+        run: scripts/ci/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kindlemark-unsigned
+          retention-days: 3
+          path: |
+            dist/Kindlemark.exe
+            dist/smoke/

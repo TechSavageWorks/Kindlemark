@@ -1,0 +1,21 @@
+# The files the Windows app runs, in order. Paper (the drawing and layout layer) first, then the game.
+../paper/css.js
+../paper/dom.js
+../paper/style.js
+../paper/layout.js
+../paper/paint.js
+../paper/events.js
+../paper/boot.js
+../paper/gl.js
+../paper/sound.js
+../paper/page.js
+../paper/native.js
+data.js
+lore.js
+engine.js
+ai.js
+art.js
+fog.js
+board.js
+ui.js
+../paper/app.js
