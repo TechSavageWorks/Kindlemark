@@ -11,7 +11,9 @@
 <img src="https://img.shields.io/badge/code--signed-yes-brightgreen" alt="Code-signed">
 </p>
 
-<p align="center"><a href="#download">Download</a> · <a href="#getting-started">Get started</a> · <a href="#features">Features</a> · <a href="#updates-and-settings">Updates</a> · <a href="#development">Development</a></p>
+<p align="center"><a href="#download">Download</a> · <a href="#getting-started">Get started</a> · <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#updates-and-settings">Updates</a> · <a href="#development">Development</a></p>
+
+<p align="center"><img src="docs/images/hero.png" width="900" alt="A game in its 85th turn: towns, roads, yarn rivers and borders on a paper hex map, with the mist torn back around them"></p>
 
 Explore a hidden hex world, found towns, research, build great works, and deal with up to seven computer-led peoples. Kindlemark has its own world, peoples, story, rules and artwork. The story is in [docs/LORE.md](docs/LORE.md).
 
@@ -70,6 +72,46 @@ For anyone who likes classic turn-based empire building and wants it on one scre
 - **A map that moves like paper:** rows of paper waves slide against each other, trees rock on their folded feet, beacon flames swap between cut poses, smoke rises as paper puffs and folded birds cross the sky, all stepped about twelve times a second like hand-moved paper. It holds still when reduced motion is on.
 - **A world made of paper:** the mist over new land comes off as one torn piece, worked out from the mist itself so its edge is the tear line it leaves behind, then peeled back and pulled away, and cards are cut, punched, crumpled, burned or left sodden depending on what struck them. All of it stays still if your device asks for reduced motion.
 - **Automatic saving** after every action, light and dark panels, and mouse, touch and keyboard controls.
+
+## Screenshots
+
+Real captures of version 1.0.0, from a game the computer played to turn 85.
+
+<details>
+<summary><b>Title screen: pick a people and shape the world</b></summary>
+<br>
+<img src="docs/images/title.png" alt="The title screen with eight peoples to choose from, world size, rivals and challenge, beside a paper map">
+</details>
+
+<details>
+<summary><b>A town and the tiles it works (light panels)</b></summary>
+<br>
+<img src="docs/images/town-panel.png" alt="The town panel for Saltmere showing harvest, labor, insight and embers, what it is making, and the worked tiles marked on the map">
+</details>
+
+<details>
+<summary><b>The Wall: the research tree</b></summary>
+<br>
+<img src="docs/images/research-wall.png" alt="The research wall: discovery cards joined by yarn, with known, current and ready cards in different colors and a note about the selected one">
+</details>
+
+<details>
+<summary><b>Peoples: standing, gifts, pacts, war and peace (light panels)</b></summary>
+<br>
+<img src="docs/images/peoples.png" alt="The Peoples sheet listing three rival peoples, their standing with you, and buttons to gift embers, offer a study pact, declare war or offer peace">
+</details>
+
+<details>
+<summary><b>Victory: the four ways to win</b></summary>
+<br>
+<img src="docs/images/victory.png" alt="The Victory sheet with progress toward each way to win and the peoples ranked by score">
+</details>
+
+<details>
+<summary><b>The Chronicle: the story as you recover it (light panels)</b></summary>
+<br>
+<img src="docs/images/chronicle.png" alt="The Chronicle sheet open on the story of the world before the mist">
+</details>
 
 ## Download
 
