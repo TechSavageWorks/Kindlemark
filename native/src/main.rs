@@ -3,11 +3,13 @@
 
 mod audio;
 mod canvas;
+mod errwin;
 mod host;
 mod js;
 mod log;
 mod ops;
 mod text;
+mod update;
 mod win;
 
 use std::{
@@ -60,6 +62,14 @@ const HELP: &str = "Kindlemark
   --sync-gpu         wait for the graphics card to finish every frame (for timing)
   --timeout <sec>    give up and exit with code 124 after this long
   --js-flags <text>  flags for V8
+  --update-feed <url-or-file>
+                     ask this address for the latest release instead of GitHub; a file or
+                     http://127.0.0.1 is accepted only together with --eval
+  --version-as <x.y.z>
+                     report this as the running version (to test updates)
+  --update-allow-unsigned
+                     with --eval and a file or 127.0.0.1 feed only: accept a downloaded program file
+                     that has no signature (every other check still applies)
   -- <words...>      everything after this is given to test scripts as KTest.args
 ";
 
@@ -97,11 +107,61 @@ fn parse_args() -> Result<Args, String> {
                 a.timeout = Some(v.parse::<f64>().ok().filter(|s| *s > 0.0).ok_or(format!("--timeout {v} is not a number of seconds."))?);
             }
             "--js-flags" => a.js_flags = Some(need(&mut it, "--js-flags")?),
+            "--update-feed" => a.update_feed = Some(need(&mut it, "--update-feed")?),
+            "--version-as" => {
+                let v = need(&mut it, "--version-as")?;
+                if v.is_empty() || !v.split('.').all(|p| !p.is_empty() && p.len() <= 6 && p.bytes().all(|b| b.is_ascii_digit())) {
+                    return Err(format!("--version-as {v} is not a version like 1.2.0."));
+                }
+                a.version_as = Some(v);
+            }
+            "--update-allow-unsigned" => a.allow_unsigned = true,
+            "--apply-update" => {
+                let pid = need(&mut it, "--apply-update")?;
+                let target = need(&mut it, "--apply-update")?;
+                a.apply_update = Some((pid.parse().map_err(|_| format!("--apply-update {pid} is not a process number."))?, PathBuf::from(target)));
+            }
+            "--updated-from" => a.updated_from = Some(need(&mut it, "--updated-from")?),
+            "--update-failed" => a.update_failed = Some(need(&mut it, "--update-failed")?),
             "--" => a.extra = it.by_ref().collect(),
             "--help" | "-h" | "/?" => return Err(HELP.to_string()),
             "--version" => return Err(format!("Kindlemark {}", env!("CARGO_PKG_VERSION"))),
             other => return Err(format!("Unknown option {other}.\n\n{HELP}")),
         }
+    }
+    // What to start the app with again after an update: everything but the outcome of the last one.
+    let mut all = std::env::args().skip(1);
+    while let Some(arg) = all.next() {
+        match arg.as_str() {
+            "--updated-from" | "--update-failed" => {
+                all.next();
+            }
+            "--apply-update" => {
+                all.next();
+                all.next();
+            }
+            "--" => {
+                a.relaunch.push(arg);
+                a.relaunch.extend(all.by_ref());
+            }
+            _ => a.relaunch.push(arg),
+        }
+    }
+    if a.apply_update.is_some() {
+        // "--apply-update <pid> <target> -- <the app's own arguments>"
+        a.relaunch = std::mem::take(&mut a.extra);
+        return Ok(a);
+    }
+    if let Some(feed) = &a.update_feed {
+        let local = !feed.contains("://") || feed.starts_with("http://127.0.0.1:") || feed.starts_with("http://127.0.0.1/");
+        if !feed.starts_with("https://") && !(local && !a.evals.is_empty()) {
+            return Err(format!("--update-feed {feed} is not an https address. A file or http://127.0.0.1 is accepted only together with --eval."));
+        }
+        if a.allow_unsigned && !(local && !a.evals.is_empty()) {
+            return Err("--update-allow-unsigned is accepted only together with --eval and a file or http://127.0.0.1 feed.".into());
+        }
+    } else if a.allow_unsigned {
+        return Err("--update-allow-unsigned is accepted only together with --eval and a file or http://127.0.0.1 feed.".into());
     }
     // The same as --raster, for test scripts that cannot add a flag: KINDLEMARK_RASTER=1.
     if std::env::var("KINDLEMARK_RASTER").is_ok_and(|v| !v.is_empty() && v != "0") {
@@ -140,14 +200,20 @@ impl Place {
         }
     }
 
-    /// Moves and shrinks the window so that it is on a monitor that is connected now.
+    /// Moves and shrinks the window so that it is on a monitor that is connected now: the one it overlaps most,
+    /// or the first in the list (the primary one) when it is on none.
     fn clamp(mut self, monitors: &[(i32, i32, u32, u32)]) -> Option<Place> {
         let overlap = |p: &Place, m: &(i32, i32, u32, u32)| {
             let w = (p.x + p.w as i32).min(m.0 + m.2 as i32) - p.x.max(m.0);
             let h = (p.y + p.h as i32).min(m.1 + m.3 as i32) - p.y.max(m.1);
             if w > 0 && h > 0 { w as i64 * h as i64 } else { 0 }
         };
-        let best = *monitors.iter().max_by_key(|m| overlap(&self, m))?;
+        let mut best = *monitors.first()?;
+        for m in monitors {
+            if overlap(&self, m) > overlap(&self, &best) {
+                best = *m;
+            }
+        }
         self.w = self.w.min(best.2);
         self.h = self.h.min(best.3);
         if overlap(&self, &best) < 200 * 100 {
@@ -179,6 +245,11 @@ struct App {
     /// Vertical sync turned out not to hold frames back, so frames are timed by the clock instead.
     clocked: bool,
     quick: (u32, Instant),
+    /// Why the app could not start, for the window that says so.
+    fatal: Option<String>,
+    /// When to remove what an update left behind (ten seconds into a healthy run).
+    tidy_at: Option<Instant>,
+    log_path: PathBuf,
 }
 
 fn mod_bits(m: ModifiersState) -> f64 {
@@ -196,6 +267,10 @@ impl App {
 
     fn start(&mut self, el: &ActiveEventLoop) -> Result<(), String> {
         let a = self.args.clone();
+        // For the test of the window that reports an internal error.
+        if std::env::var_os("KINDLEMARK_TEST_PANIC").is_some() {
+            panic!("a test asked for an internal error");
+        }
         let mut attrs = Window::default_attributes().with_title("Kindlemark").with_visible(false);
         if let Ok(icon) = Icon::from_resource(1, None) {
             attrs = attrs.with_window_icon(Some(icon.clone())).with_taskbar_icon(Some(icon));
@@ -209,8 +284,17 @@ impl App {
                 None => attrs.with_inner_size(LogicalSize::new(w as f64, h as f64)),
             };
         } else {
-            attrs = attrs.with_min_inner_size(LogicalSize::new(960.0, 600.0));
-            let monitors: Vec<(i32, i32, u32, u32)> = el.available_monitors().map(|m| (m.position().x, m.position().y, m.size().width, m.size().height)).collect();
+            // Never smaller than 960x600, unless the screen itself is.
+            let (mut min_w, mut min_h) = (960.0f64, 600.0f64);
+            if let (Some((_, _, w, h)), Some(m)) = (win::work_area(), el.primary_monitor()) {
+                let s = m.scale_factor().max(0.25);
+                min_w = min_w.min(w as f64 / s);
+                min_h = min_h.min((h as f64 / s - 40.0).max(300.0));
+            }
+            attrs = attrs.with_min_inner_size(LogicalSize::new(min_w, min_h));
+            let rect = |m: winit::monitor::MonitorHandle| (m.position().x, m.position().y, m.size().width, m.size().height);
+            let mut monitors: Vec<(i32, i32, u32, u32)> = el.primary_monitor().map(rect).into_iter().collect();
+            monitors.extend(el.available_monitors().map(rect));
             let saved = Place::load(&self.data_dir.join("window.json")).and_then(|p| p.clamp(&monitors));
             let place = saved.or_else(|| {
                 // First run: about 80% of the screen without the taskbar, in the middle.
@@ -240,6 +324,8 @@ impl App {
             gpu: host.gfx.gr.is_some(),
             test: !a.evals.is_empty(),
             args: a.extra.clone(),
+            data_dir: self.data_dir.display().to_string(),
+            log_path: self.log_path.display().to_string(),
         };
         log::info(&format!(
             "Kindlemark {} started: {}x{} at scale {}, {:.0} Hz, drawing on the {}.",
@@ -258,11 +344,25 @@ impl App {
         }
         self.js = Some(js);
         let js = self.js.as_mut().unwrap();
-        let run_file = |js: &mut js::Js, path: &std::path::Path| match std::fs::read_to_string(path) {
-            Ok(src) => {
-                js.run(&path.file_name().map_or(path.display().to_string(), |n| n.to_string_lossy().into_owned()), &src);
+        // In a normal run a game script that fails while loading stops the start; test runs carry on and report.
+        let strict = !a.hidden && a.evals.is_empty();
+        let script_failed = |name: &str| {
+            let why = log::last_error();
+            format!("The game's script {name} stopped with an error.\n{}", why.lines().next().unwrap_or("").trim_start_matches("Uncaught "))
+        };
+        let mut failed: Option<String> = None;
+        let mut run_file = |js: &mut js::Js, path: &std::path::Path| {
+            let name = path.file_name().map_or(path.display().to_string(), |n| n.to_string_lossy().into_owned());
+            let ok = match std::fs::read_to_string(path) {
+                Ok(src) => js.run(&name, &src),
+                Err(e) => {
+                    log::error(&format!("{} could not be read: {e}", path.display()));
+                    false
+                }
+            };
+            if !ok && failed.is_none() {
+                failed = Some(script_failed(&name));
             }
-            Err(e) => log::error(&format!("{} could not be read: {e}", path.display())),
         };
         for p in &a.pre {
             run_file(js, p);
@@ -277,17 +377,24 @@ impl App {
             None => {
                 for (name, src) in SCRIPTS {
                     // scripts.txt may name files in other folders ("../paper/css.js"); errors show the file name.
-                    js.run(name.rsplit(['/', '\\']).next().unwrap_or(name), src);
+                    let name = name.rsplit(['/', '\\']).next().unwrap_or(name);
+                    if !js.run(name, src) && strict {
+                        return Err(script_failed(name));
+                    }
                 }
             }
         }
         for p in &a.evals {
             run_file(js, p);
         }
+        if let (true, Some(why)) = (strict, failed) {
+            return Err(why);
+        }
         // A turn with nothing in it: draws what the scripts recorded and reads their timers.
         js.event(ev::NOP, &[]);
         self.ready = true;
         self.deadline = a.timeout.map(|s| Instant::now() + Duration::from_secs_f64(s));
+        self.tidy_at = Some(Instant::now() + Duration::from_secs(10));
         self.next_frame = Instant::now();
         if !a.hidden {
             self.frame();
@@ -379,7 +486,14 @@ impl App {
             self.frame();
         }
         if let Some(js) = self.js.as_mut() {
+            for m in update::take_messages() {
+                js.event_with(ev::UPDATE, &[m.id, m.code, m.a, m.b], Some((&m.s, &m.t)));
+            }
             js.pump();
+        }
+        if self.tidy_at.is_some_and(|t| Instant::now() >= t) {
+            self.tidy_at = None;
+            update::tidy();
         }
         if let Some((w, h)) = host::with(|h| h.resize_request.take()).flatten() {
             let hidden = self.args.hidden;
@@ -411,6 +525,9 @@ impl App {
         }
         if raf {
             sooner(self.next_frame);
+        }
+        if let Some(t) = self.tidy_at {
+            sooner(t);
         }
         el.set_control_flow(match wake {
             Some(t) if t <= now => ControlFlow::Poll,
@@ -466,6 +583,7 @@ impl ApplicationHandler for App {
         }
         if let Err(e) = self.start(el) {
             log::error(&e);
+            self.fatal = Some(e);
             self.closing = true;
             self.exit_code = 1;
             self.js = None;
@@ -595,6 +713,9 @@ impl ApplicationHandler for App {
         }
     }
 
+    /// A worker thread (the update check or download) has something for the page; `tick` hands it over.
+    fn user_event(&mut self, _el: &ActiveEventLoop, _event: ()) {}
+
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
         self.tick(el);
     }
@@ -605,26 +726,70 @@ fn main() {
     let args = match parse_args() {
         Ok(a) => a,
         Err(msg) => {
-            let bad = msg.starts_with("Unknown") || msg.contains("needs a value") || msg.contains("is not a");
+            let bad = !msg.starts_with("Kindlemark");
             if bad { eprintln!("{msg}") } else { println!("{msg}") }
             std::process::exit(if bad { 2 } else { 0 });
         }
     };
     host::now_ms();
-    let data_dir = args.data.clone().unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_else(|| ".".into())).join("Kindlemark"));
+    let default_dir = || PathBuf::from(std::env::var_os("APPDATA").unwrap_or_else(|| ".".into())).join("Kindlemark");
+    if let Some((pid, target)) = &args.apply_update {
+        // This is Kindlemark.new.exe: swap the program file, start the app again, and leave. No window.
+        let data = args.relaunch.iter().position(|a| a == "--data").and_then(|i| args.relaunch.get(i + 1)).map_or_else(default_dir, PathBuf::from);
+        log::open(&data.join("Update.log"));
+        std::process::exit(update::apply(*pid, target, &args.relaunch));
+    }
+    let data_dir = args.data.clone().unwrap_or_else(default_dir);
     let _ = std::fs::create_dir_all(&data_dir);
-    log::open(&args.log.clone().unwrap_or_else(|| data_dir.join("Kindlemark.log")));
+    let log_path = args.log.clone().unwrap_or_else(|| data_dir.join("Kindlemark.log"));
+    let log_path = std::path::absolute(&log_path).unwrap_or(log_path);
+    let data_dir = std::path::absolute(&data_dir).unwrap_or(data_dir);
+    log::open(&log_path);
+    win::set_app_id("TechSavageWorks.Kindlemark");
     std::panic::set_hook(Box::new(|info| {
-        log::error(&format!("The program hit an internal error and has to close: {info}"));
+        log::error(&format!("Kindlemark hit an internal error: {info}"));
     }));
+    // A window to say so is only for a person: test runs report through the log and the exit code.
+    let quiet = args.hidden || !args.evals.is_empty();
+    let could_not_start = |why: &str| -> ! {
+        if !quiet {
+            errwin::show(why, &log_path.display().to_string());
+        }
+        std::process::exit(1);
+    };
     let event_loop = match EventLoop::new() {
         Ok(l) => l,
         Err(e) => {
             log::error(&format!("The window system could not be started: {e}"));
-            std::process::exit(1);
+            could_not_start(&format!("The window system could not be started: {e}"));
         }
     };
+    let test_feed = args.update_feed.as_ref().is_some_and(|f| !f.starts_with("https://"));
+    let current = args.version_as.clone().unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
+    let _ = update::CONFIG.set(update::Config {
+        feed: args.update_feed.clone().unwrap_or_else(|| update::FEED.to_string()),
+        test: test_feed,
+        allow_unsigned: test_feed && args.allow_unsigned,
+        data_dir: data_dir.clone(),
+        result: match (&args.update_failed, &args.updated_from) {
+            (Some(why), _) => Some((current.clone(), Some(why.clone()))),
+            (None, Some(from)) => Some((from.clone(), None)),
+            _ => None,
+        },
+        current,
+        relaunch: args.relaunch.clone(),
+    });
+    match (&args.update_failed, &args.updated_from) {
+        (Some(why), _) => log::warn(&format!("The last update could not be installed, so this is still version {}: {why}", env!("CARGO_PKG_VERSION"))),
+        (None, Some(from)) => log::info(&format!("Updated from version {from} to {}.", env!("CARGO_PKG_VERSION"))),
+        _ => {}
+    }
+    let proxy = event_loop.create_proxy();
+    update::set_wake(Box::new(move || {
+        let _ = proxy.send_event(());
+    }));
     let now = Instant::now();
+    let log_path_for_app = log_path.clone();
     let mut app = App {
         args,
         data_dir,
@@ -642,10 +807,35 @@ fn main() {
         persist: false,
         clocked: false,
         quick: (0, now),
+        fatal: None,
+        tidy_at: None,
+        log_path: log_path_for_app,
     };
-    if let Err(e) = event_loop.run_app(&mut app) {
-        log::error(&format!("The window system stopped with an error: {e}"));
-        app.exit_code = 1;
+    // An internal error (a panic) anywhere in the app ends up here, so that it can be shown and not just vanish.
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| event_loop.run_app(&mut app)));
+    match run {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => {
+            log::error(&format!("The window system stopped with an error: {e}"));
+            app.exit_code = 1;
+        }
+        Err(_) => {
+            // Nothing about the app's state can be trusted now: its window is hidden and nothing is torn down.
+            let why = log::last_error();
+            let ready = app.ready;
+            std::mem::forget(app);
+            if !quiet {
+                if let Some(h) = host::HOST.try_with(|h| h.try_borrow_mut().ok().and_then(|mut h| h.take())).ok().flatten() {
+                    h.window.set_visible(false);
+                    std::mem::forget(h);
+                }
+                errwin::show_titled(if ready { "Kindlemark has to close" } else { "Kindlemark could not start" }, &why, &log_path.display().to_string());
+            }
+            std::process::exit(101);
+        }
+    }
+    if let Some(why) = app.fatal.take() {
+        could_not_start(&why);
     }
     std::process::exit(app.exit_code);
 }

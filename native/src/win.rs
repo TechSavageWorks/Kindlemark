@@ -174,3 +174,49 @@ pub fn random_bytes(out: &mut [u8]) {
         i += n;
     }
 }
+
+/// Gives the process its own identity on the taskbar (its own button group, jump list and pinned icon).
+pub fn set_app_id(id: &str) {
+    unsafe {
+        windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(wide(id).as_ptr());
+    }
+}
+
+/// The identity set by `set_app_id`, as Windows reports it.
+pub fn app_id() -> String {
+    unsafe {
+        let mut p: *mut u16 = std::ptr::null_mut();
+        if windows_sys::Win32::UI::Shell::GetCurrentProcessExplicitAppUserModelID(&mut p) != 0 || p.is_null() {
+            return String::new();
+        }
+        let mut n = 0;
+        while *p.add(n) != 0 {
+            n += 1;
+        }
+        let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, n));
+        windows_sys::Win32::System::Com::CoTaskMemFree(p as *const c_void);
+        s
+    }
+}
+
+/// Shows a file selected in its folder, or opens a folder, in File Explorer. Nothing is ever run.
+pub fn show_in_explorer(path: &Path) -> bool {
+    use std::os::windows::process::CommandExt;
+    let Ok(full) = std::path::absolute(path) else { return false };
+    let text = full.display().to_string();
+    if text.contains('"') || !full.exists() {
+        return false;
+    }
+    let arg = if full.is_dir() { format!("\"{text}\"") } else { format!("/select,\"{text}\"") };
+    std::process::Command::new("explorer.exe").raw_arg(arg).spawn().is_ok()
+}
+
+/// Opens a text file the app wrote itself in the user's text viewer.
+pub fn open_text_file(path: &Path) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("txt")) || !path.is_file() {
+        return false;
+    }
+    let w: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    unsafe { ShellExecuteW(std::ptr::null_mut(), wide("open").as_ptr(), w.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL) as usize > 32 }
+}

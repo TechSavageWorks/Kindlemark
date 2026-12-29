@@ -2,7 +2,10 @@
 
 use std::{cell::RefCell, path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 
-use crate::{host, log, ops, win};
+use crate::{host, log, ops, update, win};
+
+/// The licenses of everything the app is built from (native/THIRD-PARTY-NOTICES.txt).
+const NOTICES: &str = include_str!("../THIRD-PARTY-NOTICES.txt");
 
 thread_local! {
     static REJECTS: RefCell<Vec<(v8::Global<v8::Promise>, v8::Global<v8::Value>)>> = const { RefCell::new(Vec::new()) };
@@ -19,6 +22,8 @@ pub struct Env {
     pub gpu: bool,
     pub test: bool,
     pub args: Vec<String>,
+    pub data_dir: String,
+    pub log_path: String,
 }
 
 pub struct Js {
@@ -478,6 +483,84 @@ fn n_resize_window(scope: &mut v8::PinScope, a: v8::FunctionCallbackArguments, _
     host::with(|host| host.resize_request = Some((w.max(1.0) as u32, h.max(1.0) as u32)));
 }
 
+/// Shows a file in its folder, or a folder, in File Explorer.
+fn n_open_path(scope: &mut v8::PinScope, a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    let path = PathBuf::from(text(scope, &a, 0));
+    // A hidden test run must not open windows on the user's desktop.
+    let hidden = host::with(|h| h.args.hidden).unwrap_or(false);
+    rv.set_bool(if hidden { path.is_absolute() && path.exists() } else { path.is_absolute() && win::show_in_explorer(&path) });
+}
+
+fn n_notices(scope: &mut v8::PinScope, _a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    rv.set(v8::String::new(scope, NOTICES).unwrap().into());
+}
+
+/// Writes the notices into the data folder and opens them in the user's text viewer.
+fn n_show_notices(_scope: &mut v8::PinScope, _a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    let Some((dir, hidden)) = host::with(|h| (h.data_dir.clone(), h.args.hidden)) else { return rv.set_bool(false) };
+    let path = dir.join("THIRD-PARTY-NOTICES.txt");
+    // Notepad wants Windows line ends.
+    let text = NOTICES.replace("\r\n", "\n").replace('\n', "\r\n");
+    if let Err(e) = win::write_atomic(&path, text.as_bytes()) {
+        log::warn(&format!("The notices could not be written to {}: {e}", path.display()));
+        return rv.set_bool(false);
+    }
+    rv.set_bool(hidden || win::open_text_file(&path));
+}
+
+fn update_cache_path() -> PathBuf {
+    update::CONFIG.get().map(|c| c.data_dir.join("update").join("check.json")).unwrap_or_default()
+}
+
+fn n_update_cache_load(scope: &mut v8::PinScope, _a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    let s = std::fs::read_to_string(update_cache_path()).unwrap_or_default();
+    rv.set(v8::String::new(scope, &s).unwrap().into());
+}
+
+fn n_update_cache_save(scope: &mut v8::PinScope, a: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+    if let Err(e) = win::write_atomic(&update_cache_path(), text(scope, &a, 0).as_bytes()) {
+        log::warn(&format!("The last update check could not be saved: {e}"));
+    }
+}
+
+fn n_update_fetch(scope: &mut v8::PinScope, a: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+    update::fetch_feed(num(scope, &a, 0), text(scope, &a, 1));
+}
+
+fn n_update_download(scope: &mut v8::PinScope, a: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+    update::download(num(scope, &a, 0), text(scope, &a, 1), num(scope, &a, 2), text(scope, &a, 3), text(scope, &a, 4));
+}
+
+fn n_update_cancel(_scope: &mut v8::PinScope, _a: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+    update::cancel();
+}
+
+/// Starts the swap. Gives "" when the app should now close, or the reason it was refused.
+fn n_update_install(scope: &mut v8::PinScope, _a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    let out = update::install().err().unwrap_or_default();
+    rv.set(v8::String::new(scope, &out).unwrap().into());
+}
+
+fn n_update_ready(_scope: &mut v8::PinScope, _a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    rv.set_bool(update::ready());
+}
+
+/// For tests: what Windows says about a file's signature ("ok\n<signer>" or "no\n<why>") and its version resource.
+fn n_file_facts(scope: &mut v8::PinScope, a: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
+    if !TEST.load(Ordering::Relaxed) {
+        return throw(scope, "Files can only be examined in test runs.");
+    }
+    let path = PathBuf::from(text(scope, &a, 0));
+    let sig = match update::signer(&path) {
+        Ok(s) => format!("ok\n{s}"),
+        Err(e) => format!("no\n{e}"),
+    };
+    let (product, version) = update::file_version(&path).unwrap_or_default();
+    let sha = std::fs::File::open(&path).ok().and_then(|f| update::sha256_hex(f).ok()).unwrap_or_default();
+    let out = format!("{sig}\n{product}\n{version}\n{sha}\n{}", win::app_id());
+    rv.set(v8::String::new(scope, &out).unwrap().into());
+}
+
 fn reg<'s>(scope: &mut v8::PinScope<'s, '_>, obj: v8::Local<'s, v8::Object>, name: &str, f: impl v8::MapFnTo<v8::FunctionCallback>) {
     let func = v8::Function::new(scope, f).unwrap();
     set(scope, obj, name, func.into());
@@ -501,7 +584,18 @@ fn build_native<'s>(scope: &mut v8::PinScope<'s, '_>, env: &Env) -> v8::Local<'s
         let b = v8::Boolean::new(scope, v);
         set(scope, e, k, b.into());
     }
-    for (k, v) in [("language", env.language.as_str()), ("version", env!("CARGO_PKG_VERSION"))] {
+    let up = update::CONFIG.get();
+    let current = up.map_or(env!("CARGO_PKG_VERSION"), |c| c.current.as_str());
+    let feed = up.map_or(update::FEED, |c| c.feed.as_str());
+    if let Some((from, failed)) = up.and_then(|c| c.result.as_ref()) {
+        let s = v8::String::new(scope, from).unwrap();
+        set(scope, e, "updatedFrom", s.into());
+        if let Some(why) = failed {
+            let s = v8::String::new(scope, why).unwrap();
+            set(scope, e, "updateFailed", s.into());
+        }
+    }
+    for (k, v) in [("language", env.language.as_str()), ("version", current), ("builtVersion", env!("CARGO_PKG_VERSION")), ("dataDir", env.data_dir.as_str()), ("logPath", env.log_path.as_str()), ("updateFeed", feed)] {
         let s = v8::String::new(scope, v).unwrap();
         set(scope, e, k, s.into());
     }
@@ -546,6 +640,17 @@ fn build_native<'s>(scope: &mut v8::PinScope<'s, '_>, env: &Env) -> v8::Local<'s
     reg(scope, n, "writeFile", n_write_file);
     reg(scope, n, "readFile", n_read_file);
     reg(scope, n, "resizeWindow", n_resize_window);
+    reg(scope, n, "openPath", n_open_path);
+    reg(scope, n, "notices", n_notices);
+    reg(scope, n, "showNotices", n_show_notices);
+    reg(scope, n, "updateCacheLoad", n_update_cache_load);
+    reg(scope, n, "updateCacheSave", n_update_cache_save);
+    reg(scope, n, "updateFetch", n_update_fetch);
+    reg(scope, n, "updateDownload", n_update_download);
+    reg(scope, n, "updateCancel", n_update_cancel);
+    reg(scope, n, "updateInstall", n_update_install);
+    reg(scope, n, "updateReady", n_update_ready);
+    reg(scope, n, "fileFacts", n_file_facts);
     n
 }
 

@@ -31,6 +31,8 @@ node tools/paper-page.js       # rebuild paper/page.js after changing index.html
 node tools/lore-doc.js         # rebuild docs/LORE.md after changing src/lore.js
 scripts\ci\build-windows.ps1   # build dist\Kindlemark.exe
 scripts\ci\smoke.ps1           # play the built app with its window hidden
+python native/tests/update-run.py dist\Kindlemark.exe   # the updater, against a stand-in server on this PC
+python native/tools/notices.py   # rebuild native/THIRD-PARTY-NOTICES.txt after changing Cargo.lock (--check only compares)
 ```
 
 Run the built app against the working files, without rebuilding, with `Kindlemark.exe --dev src`. Add `--eval <file.js>` to run a test script with `KTest`, and `--hidden` to keep it off screen (hidden runs are silent unless `--sound` is given).
@@ -46,7 +48,7 @@ Release: set the version in `native/Cargo.toml`, write `docs/releases/v<version>
 5. **`src/scripts.txt` order matters:** Paper, then the game in the same order as `index.html`, then `paper/app.js`.
 6. **Paper craft is the look.** Everything on screen is paper, yarn, felt, tacks or tape, and moves the way those do: slide, rock, swap between cut poses. No glows or fades. Honor reduced motion. Windows and panels keep their size as their content changes.
 7. **A refused action says why** and offers the way forward. Chores that repeat get an automatic order.
-8. **Updates are never automatic.** The app may check and tell; it downloads only on **Download update** and installs only on **Install and restart**. A failed or offline check never reads as "up to date". The update card, About page and install sheet are drawn by `card`, `about`, `review` and `whatsNew` in `paper/app.js`; keep them the single place that draws update screens.
+8. **Updates are never automatic.** The app may check and tell; it downloads only on **Download update** and installs only on **Install and restart**. A failed or offline check never reads as "up to date". The update card, About page and install sheet are drawn by `card`, `about`, `review` and `whatsNew` in `paper/app.js`; keep them the single place that draws update screens. The host's half is `native/src/update.rs` (download, checks, swap) and the `update` block in `native/js/shim.js`; a download must pass size, SHA-256, program name and version, and a valid signature from the same signer before it can be installed.
 9. **No system message boxes.** Prompts, errors and confirmations use the game's sheet and panels.
 10. **American English spelling** in text, comments, names and file names.
 11. **Saved games must keep loading.** Don't rename the keys in saved data or settings (`kindlemark.*`) without reading the old name too.

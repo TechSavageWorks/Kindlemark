@@ -50,6 +50,20 @@ pub struct Args {
     pub timeout: Option<f64>,
     pub js_flags: Option<String>,
     pub extra: Vec<String>,
+    /// --update-feed: where the latest release is asked for instead of GitHub (tests).
+    pub update_feed: Option<String>,
+    /// --version-as: the version this program says it is (tests).
+    pub version_as: Option<String>,
+    /// --update-allow-unsigned: with a test feed, accept a program file without a signature (tests).
+    pub allow_unsigned: bool,
+    /// --apply-update <pid> <target>: this is Kindlemark.new.exe taking the place of <target>.
+    pub apply_update: Option<(u32, PathBuf)>,
+    /// --updated-from <version>: this start follows an update from that version.
+    pub updated_from: Option<String>,
+    /// --update-failed <reason>: this start follows an update that could not be installed.
+    pub update_failed: Option<String>,
+    /// Every argument as given, without the two that report an update's outcome.
+    pub relaunch: Vec<String>,
 }
 
 pub struct Gl {
