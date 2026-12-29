@@ -15,7 +15,7 @@ The same game files run in two places:
 
 ## Layout
 
-- `src/` the game. `data.js` content and numbers, `lore.js` story, `engine.js` rules (no page access, runs in Node), `ai.js` computer players, `art.js` artwork drawn in code, `fog.js` the mist (a WebGL shader with a plain fallback), `board.js` the map, `ui.js` panels, keys and saving, `style.css` the look. `scripts.txt` is the list the Windows app embeds, in order.
+- `src/` the game. `data.js` content and numbers, `lore.js` story, `engine.js` rules (no page access, runs in Node), `ai.js` computer players, `art.js` artwork drawn in code, `fog.js` the mist (a WebGL shader with a plain fallback), `board.js` the map, `music.js` the music (tunes made up as it plays, with the same sound building blocks as the effects), `ui.js` panels, keys and saving, `style.css` the look. `scripts.txt` is the list the Windows app embeds, in order.
 - `paper/` what stands in for a browser inside the app: `css.js`, `dom.js`, `style.js`, `layout.js`, `paint.js`, `events.js`, `boot.js` (a small page engine that reads `index.html` and `src/style.css`), `gl.js` (the mist shader in Skia's shader language), `sound.js` (sound worked out in software), `page.js` (generated), `native.js` (start-up in the app), `app.js` (the app's own screens: about, updates, full screen, quit). `dev.html` runs the game on Paper in a browser for comparison.
 - `native/` the Windows program in Rust. `build.ps1` builds it; `js/shim.js` is the host's side of the script interface (`KHost`, and `KTest` for tests).
 - `tests/` Node checks. `tools/` two generators. `scripts/` the root check and the CI build, smoke and signing scripts.
@@ -26,6 +26,7 @@ The same game files run in two places:
 ```powershell
 node tests/rules.js; node tests/worlds.js; node tests/trade.js; node tests/review.js   # rules
 node tests/paper.js            # page layer, mist fingerprint, app screens, sound
+node tests/music.js            # the music: 600 tunes checked, one played to memory (never to a speaker)
 node tests/simulate.js 6       # complete computer-only games
 node tools/paper-page.js       # rebuild paper/page.js after changing index.html or src/style.css
 node tools/lore-doc.js         # rebuild docs/LORE.md after changing src/lore.js
@@ -35,7 +36,7 @@ python native/tests/update-run.py dist\Kindlemark.exe   # the updater, against a
 python native/tools/notices.py   # rebuild native/THIRD-PARTY-NOTICES.txt after changing Cargo.lock (--check only compares)
 ```
 
-Run the built app against the working files, without rebuilding, with `Kindlemark.exe --dev src`. Add `--eval <file.js>` to run a test script with `KTest`, and `--hidden` to keep it off screen (hidden runs are silent unless `--sound` is given).
+Run the built app against the working files, without rebuilding, with `Kindlemark.exe --dev src`. Add `--eval <file.js>` to run a test script with `KTest`, and `--hidden` to keep it off screen (hidden runs are silent unless `--sound` is given; never give it in a test, and seed `kindlemark.mute` and `kindlemark.music` off if you must).
 
 Release: set the version in `native/Cargo.toml`, write `docs/releases/v<version>.md`, merge, then run **Actions > Release** on `main` with that version. It builds, signs, plays the signed file, and publishes `Kindlemark.exe` with `SHA256SUMS`. Those two asset names are what the app's updater and the README expect; don't rename them. See [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
 
@@ -54,8 +55,8 @@ Release: set the version in `native/Cargo.toml`, write `docs/releases/v<version>
 11. **Saved games must keep loading.** Don't rename the keys in saved data or settings (`kindlemark.*`) without reading the old name too.
 12. The root is an allowlist (`scripts/check-root.sh`). `index.html` is there because a browser opens it and the app reads its markup.
 13. Docs-only changes don't bump the version or publish anything. A release is never replaced.
-15. **The README's user sections say what the player sees and does, not how it is made** (owner, 2026-12-29). No engines, libraries, file formats, checksums or drawing methods outside the Development section. The same goes for release notes.
 14. In messages to the owner, use only two bold markers: **⚠️ ACTION NEEDED:** when their input is required, and **🚀 PUBLISHED:** when a release and its files are verified. End each message with a short status.
+15. **The README's user sections say what the player sees and does, not how it is made** (owner, 2026-12-29). No engines, libraries, file formats, checksums or drawing methods outside the Development section. The same goes for release notes.
 
 ## Cloud agent handoffs
 

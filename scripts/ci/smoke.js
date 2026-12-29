@@ -23,6 +23,7 @@
     KTest.shot(dir + '/smoke-town.png');
     await on('[data-open="menu"]'); say('menu', !!$('[data-m="app-about"]')); await on('[data-m="app-about"]'); say('about', $('#sheet h2').textContent); await key('Escape');
     const turn = K.get().turn; await on('#end'); await wait(600); if (id('sheet').open) await key('Escape'); await on('#force'); await wait(3000); if (id('sheet').open) await key('Escape'); say('turn ended', K.get().turn > turn);
+    await on('[data-open="menu"]'); say('music switch', !!$('[data-m="music"]') && K.music.on()); await key('Escape'); say('music played', K.music.state().played > 0);
     say('mist shader', K.fog.ok); say('graphics', KHost.gpu ? 'graphics card' : 'processor'); say('errors', (Paper.errors || []).length);
     say('result', 'ok'); done(0);
   } catch (e) { say('result', 'FAILED ' + (e.stack || e)); try { KTest.shot(dir + '/smoke-fail.png'); } catch (_) {} done(1); }

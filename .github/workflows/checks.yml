@@ -33,7 +33,9 @@ jobs:
           node tests/trade.js
           node tests/review.js
       - name: The page layer, the mist shader's fingerprint and the app's screens
-        run: node tests/paper.js
+        run: |
+          node tests/paper.js
+          node tests/music.js
       - name: Two complete computer-only games
         run: node tests/simulate.js 2
 

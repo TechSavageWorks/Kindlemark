@@ -158,7 +158,7 @@ def tests(base, built, server_log, signed):
         n1 = len(requests(server_log))
         code, r2, _ = run(EXE, "check", base + "/latest", "misc", data=data)
         check("the next start knows the kept answer without asking", r2.get("last", {}).get("latest") == built and len(requests(server_log)) == n1, r2.get("last"))
-        code, r3, _ = run(EXE, "check", base + "/latest", "check", version="1.0.0" if built != "1.0.0" else built, data=data)
+        code, r3, _ = run(EXE, "check", base + "/latest", "check", version=built, data=data)
         check("the same version is not newer", r3.get("first", {}).get("ok") is True and r3["first"]["newer"] is False, r3.get("first"))
         code, r4, _ = run(EXE, "check", base + "/latest", "check", version="99.0", data=data)
         check("an older release is not newer; 1.10 is above 1.9", r4.get("first", {}).get("newer") is False)
