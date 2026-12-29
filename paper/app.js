@@ -3,7 +3,7 @@
 // Updates follow one rule: nothing is ever downloaded or installed unless the player presses the button for it.
 (() => {
   const H = globalThis.KHost, K = globalThis.K; if (!H || !H.native || !K || !K.ui) return;
-  const U = H.update || null, REPO = 'https://github.com/TechSavage1989/Kindlemark';
+  const U = H.update || null, REPO = 'https://github.com/TechSavageWorks/Kindlemark';
   const $ = (id) => document.getElementById(id), esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const mb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'), ver = (U && U.current) || H.version || '';
