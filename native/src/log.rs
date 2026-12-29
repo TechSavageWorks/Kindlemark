@@ -9,6 +9,12 @@ use std::{
 
 static FILE: Mutex<Option<File>> = Mutex::new(None);
 static START: Mutex<Option<Instant>> = Mutex::new(None);
+static LAST_ERROR: Mutex<String> = Mutex::new(String::new());
+
+/// The most recent error that was logged (for the window that reports a failed start).
+pub fn last_error() -> String {
+    LAST_ERROR.lock().map(|s| s.clone()).unwrap_or_default()
+}
 
 pub fn open(path: &std::path::Path) {
     *START.lock().unwrap() = Some(Instant::now());
@@ -23,6 +29,11 @@ pub fn open(path: &std::path::Path) {
 
 /// level: 0 debug, 1 info, 2 warning, 3 error.
 pub fn line(level: u32, text: &str) {
+    if level >= 3 {
+        if let Ok(mut last) = LAST_ERROR.lock() {
+            *last = text.to_string();
+        }
+    }
     if level >= 2 {
         let mut err = std::io::stderr().lock();
         let _ = writeln!(err, "{text}");

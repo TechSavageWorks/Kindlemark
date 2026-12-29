@@ -678,6 +678,7 @@
         case EV.FRAME_STEP: { const r = frameList[frameAt++]; if (r) { try { r.fn.call(G, frameTime); } catch (err) { reportError(err); } } return 0; }
         case EV.FRAME_END: { frameList = null; if (frameWaiters.length) { const w = frameWaiters; frameWaiters = []; for (const x of w) if (--x.n <= 0) x.done(); else frameWaiters.push(x); } break; }
         case EV.SETTINGS: env.reducedMotion = !!a; env.dark = !!b; break;
+        case EV.UPDATE: update.deliver(a, b, c, d, s, t); break;
       }
     } catch (err) { reportError(err); } finally { endTurn(); }
     return 0;
@@ -698,7 +699,7 @@
   def('scrollX', 0); def('scrollY', 0); def('pageXOffset', 0); def('pageYOffset', 0); def('scrollTo', () => {}); def('scroll', () => {});
   def('localStorage', new Storage()); def('Storage', Storage);
   def('matchMedia', matchMedia);
-  def('navigator', { userAgent: 'Kindlemark', appName: 'Kindlemark', appVersion: env.version, platform: 'Win32', vendor: '', language: env.language, languages: [env.language], onLine: true, maxTouchPoints: 0, hardwareConcurrency: env.cores || 4, cookieEnabled: false, clipboard: { readText: () => { try { return Promise.resolve(N.clipboardRead()); } catch (e) { return Promise.reject(e); } }, writeText: (t) => { try { N.clipboardWrite(String(t)); return Promise.resolve(); } catch (e) { return Promise.reject(e); } } }, vibrate: () => false });
+  def('navigator', { userAgent: 'Kindlemark', appName: 'Kindlemark', appVersion: env.builtVersion, platform: 'Win32', vendor: '', language: env.language, languages: [env.language], onLine: true, maxTouchPoints: 0, hardwareConcurrency: env.cores || 4, cookieEnabled: false, clipboard: { readText: () => { try { return Promise.resolve(N.clipboardRead()); } catch (e) { return Promise.reject(e); } }, writeText: (t) => { try { N.clipboardWrite(String(t)); return Promise.resolve(); } catch (e) { return Promise.reject(e); } } }, vibrate: () => false });
   def('location', { href: 'kindlemark://app/', origin: 'kindlemark://app', protocol: 'kindlemark:', host: 'app', hostname: 'app', pathname: '/', search: '', hash: '', reload() {}, assign() {}, replace() {}, toString() { return this.href; } });
   def('history', { length: 1, state: null, pushState() {}, replaceState() {}, back() {}, forward() {}, go() {} });
   def('alert', (m) => N.log(1, 'alert: ' + m)); def('confirm', () => true); def('prompt', () => null);
@@ -710,13 +711,141 @@
   for (const [k, v] of Object.entries({ Event, CustomEvent, UIEvent, FocusEvent, MouseEvent, PointerEvent, WheelEvent, KeyboardEvent, EventTarget, Node, Element, HTMLElement, HTMLCanvasElement, HTMLImageElement, Image: HTMLImageElement, Document, CanvasRenderingContext2D, CanvasGradient, CanvasPattern, Path2D, ImageData, TextMetrics, DOMMatrix, DOMMatrixReadOnly: DOMMatrix, DOMPoint, AudioContext, webkitAudioContext: AudioContext, AudioBuffer, AudioNode, GainNode, AudioBufferSourceNode, AudioParam })) def(k, v);
   def('DOMException', class DOMException extends Error { constructor(msg, name) { super(msg); this.name = name || 'Error'; } });
 
+  // ---------- updates ----------
+  // The host asks GitHub and downloads only when the page calls these; nothing here starts on its own.
+  // Every call gives a Promise that never rejects: a failure is { ok: false, error: 'a plain sentence' }.
+  const update = (() => {
+    const calls = new Map(); let seq = 0;
+    const ask = (start, onMsg) => new Promise((done) => { const id = ++seq; calls.set(id, { done, onMsg }); try { start(id); } catch (e) { calls.delete(id); done({ code: 0, a: 0, b: 0, s: '', t: String((e && e.message) || e) }); } });
+    // code 0 failed (t says why; a is 1 offline, 2 canceled), 1 done, 2 progress (a of b bytes), 3 checking the file
+    const deliver = (id, code, a, b, s, t) => { const c = calls.get(id); if (!c) return; if (code >= 2) { if (c.onMsg) c.onMsg(code, a, b); return; } calls.delete(id); c.done({ code, a, b, s, t }); };
+    const current = String(env.version), feed = String(env.updateFeed);
+    const parts = (v) => String(v).trim().replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0);
+    const newerThan = (a, b) => { const x = parts(a), y = parts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+    const state = { phase: 'idle', received: 0, total: 0, version: '', error: '' };
+    // Kept between runs (update\check.json in the data folder): the last good answer, its ETag, and until when the server asked us to stay away.
+    let kept = { feed, etag: '', answer: null, assetUrl: '', waitUntil: 0, fails: 0, good: false }; // good: the last request was answered with a release
+    try { const o = JSON.parse(N.updateCacheLoad() || 'null'); if (o && o.feed === feed && (!o.answer || (typeof o.answer.latest === 'string' && typeof o.answer.checkedAt === 'number'))) kept = Object.assign(kept, o); } catch (e) { /* a damaged file only means asking again */ }
+    const keep = () => { try { N.updateCacheSave(JSON.stringify(kept)); } catch (e) { reportError(e); } };
+    const answer = (cached) => { const a = kept.answer; return { ok: true, latest: a.latest, newer: newerThan(a.latest, current), notes: a.notes, url: a.url, published: a.published, asset: a.asset ? { name: a.asset.name, size: a.asset.size, sha256: a.asset.sha256 } : null, checkedAt: a.checkedAt, cached: !!cached }; };
+    const fail = (error, retryAfter, offline) => ({ ok: false, error, retryAfter: Math.max(0, Math.ceil(retryAfter || 0)), offline: !!offline });
+    const span = (sec) => (sec >= 5400 ? Math.round(sec / 3600) + ' hours' : sec >= 90 ? Math.round(sec / 60) + ' minutes' : sec > 1 ? Math.ceil(sec) + ' seconds' : 'a moment');
+    const read = (text) => {
+      const o = JSON.parse(text); if (!o || typeof o !== 'object' || typeof o.tag_name !== 'string') throw new Error('not a release');
+      const latest = o.tag_name.trim().replace(/^v/i, ''); if (!/^\d{1,6}(\.\d{1,6}){0,3}$/.test(latest)) throw new Error('not a version');
+      let asset = null, url = '';
+      for (const a of Array.isArray(o.assets) ? o.assets : []) {
+        if (!a || a.name !== 'Kindlemark.exe') continue;
+        // The checksum GitHub worked out for the file is what the download is checked against. Without it there is nothing to download here.
+        const m = /^sha256:([0-9a-f]{64})$/i.exec(String(a.digest || '')), size = +a.size;
+        if (m && Number.isSafeInteger(size) && size > 0 && size < 2 ** 31 && typeof a.browser_download_url === 'string') { asset = { name: a.name, size, sha256: m[1].toLowerCase() }; url = a.browser_download_url; }
+        break;
+      }
+      const page = typeof o.html_url === 'string' && /^https:\/\/github\.com\//.test(o.html_url) ? o.html_url : '';
+      return [{ latest, notes: String(o.body || ''), url: page, published: String(o.published_at || ''), asset, checkedAt: Date.now() }, url];
+    };
+    const backoff = () => { kept.fails = Math.min(20, (kept.fails | 0) + 1); return Math.min(3600, 60 * 2 ** (kept.fails - 1)); };
+    let checking = null, lastFail = null, lastFailAt = 0, asked = false; // asked: a check was answered in this run
+    const failed = (out) => { lastFail = out; lastFailAt = Date.now(); return out; };
+    const settle = (r) => {
+      const now = Date.now();
+      if (r.code === 0) return failed(fail(r.t, 0, r.a === 1));
+      const [etag, retryAfter, remaining, reset] = String(r.t).split('\n'), status = r.a;
+      // how long the server wants to be left alone: Retry-After (seconds or a date), or the hour's allowance used up
+      let wait = 0;
+      if (retryAfter) { const n = /^\d+$/.test(retryAfter.trim()) ? +retryAfter : (Date.parse(retryAfter) - now) / 1000; if (n > 0) wait = n; }
+      if (remaining !== '' && +remaining === 0 && +reset > 0) wait = Math.max(wait, +reset - now / 1000);
+      wait = Math.min(Math.max(0, wait || 0), 86400);
+      let out;
+      if (status === 200) {
+        try { const [a, url] = read(r.s); kept.answer = a; kept.assetUrl = url; kept.etag = etag || ''; kept.fails = 0; kept.good = true; kept.waitUntil = wait ? now + wait * 1000 : 0; keep(); lastFail = null; asked = true; return answer(false); }
+        catch (e) { wait = Math.max(wait, backoff()); out = fail('The update check failed: the answer could not be understood. Try again in ' + span(wait) + '.', wait, false); }
+      } else if (status === 304 && kept.answer) {
+        kept.answer.checkedAt = now; kept.fails = 0; kept.good = true; kept.waitUntil = wait ? now + wait * 1000 : 0; keep(); lastFail = null; asked = true; return answer(true);
+      } else if (status === 404) {
+        out = fail('No release of Kindlemark has been published yet.', wait, false);
+      } else if (status === 403 || status === 429) {
+        if (!wait) wait = backoff();
+        out = fail('The update check was turned away: too many checks came from this network. Try again in ' + span(wait) + '.', wait, false);
+      } else {
+        wait = Math.max(wait, backoff());
+        out = fail('The update check failed: the server answered with error ' + status + '. Try again in ' + span(wait) + '.', wait, false);
+      }
+      kept.good = false; kept.waitUntil = wait ? now + wait * 1000 : 0; keep();
+      return failed(out);
+    };
+    const check = (force) => {
+      if (checking) return checking;
+      const now = Date.now();
+      if (!force && kept.answer && now >= kept.answer.checkedAt && now - kept.answer.checkedAt < 60000) { asked = true; return Promise.resolve(answer(true)); }
+      if (!force && lastFail && now - lastFailAt < 60000) return Promise.resolve(Object.assign({}, lastFail, { retryAfter: Math.max(0, lastFail.retryAfter - Math.floor((now - lastFailAt) / 1000)) }));
+      if (kept.waitUntil > now && kept.good && kept.answer) { asked = true; return Promise.resolve(answer(true)); } // the last answer was good and used up the allowance: it stands until the server can be asked again
+      if (kept.waitUntil > now) { const sec = (kept.waitUntil - now) / 1000; return Promise.resolve(fail('The update check has to wait: the server asked not to be asked again yet. Try again in ' + span(sec) + '.', sec, false)); }
+      const shown = state.phase === 'idle' || state.phase === 'error';
+      if (shown) { state.phase = 'checking'; state.error = ''; }
+      checking = ask((id) => N.updateFetch(id, kept.answer ? kept.etag : '')).then((r) => {
+        checking = null; let out;
+        try { out = settle(r); } catch (e) { reportError(e); out = failed(fail('The update check failed inside Kindlemark. The log has the details.', 0, false)); }
+        if (state.phase === 'checking') { state.phase = out.ok ? 'idle' : 'error'; state.error = out.ok ? '' : out.error; }
+        return out;
+      });
+      return checking;
+    };
+    let downloading = null; const listeners = [];
+    const download = (onProgress) => {
+      if (downloading) { if (typeof onProgress === 'function') listeners.push(onProgress); return downloading; }
+      const a = kept.answer;
+      if (state.phase === 'installing') return Promise.resolve({ ok: false, error: 'The update is already being installed.' });
+      if (!a || !asked) return Promise.resolve({ ok: false, error: 'Check for updates first.' });
+      if (!newerThan(a.latest, current)) return Promise.resolve({ ok: false, error: 'Kindlemark ' + current + ' is already the latest version.' });
+      if (!a.asset || !kept.assetUrl) return Promise.resolve({ ok: false, error: 'This release has no Kindlemark.exe with a checksum, so it cannot be downloaded here. Open the release page to get it.' });
+      if (state.phase === 'ready' && state.version === a.latest && N.updateReady()) return Promise.resolve({ ok: true });
+      if (typeof onProgress === 'function') listeners.push(onProgress);
+      Object.assign(state, { phase: 'downloading', received: 0, total: a.asset.size, version: a.latest, error: '' });
+      downloading = ask((id) => N.updateDownload(id, kept.assetUrl, a.asset.size, a.asset.sha256, a.latest), (code, got, total) => {
+        if (code === 3) state.phase = 'verifying';
+        state.received = got; state.total = total;
+        for (const f of listeners.slice()) { try { f(got, total); } catch (e) { reportError(e); } }
+      }).then((r) => {
+        downloading = null; listeners.length = 0;
+        if (r.code === 1) { state.phase = 'ready'; state.received = state.total; return { ok: true }; }
+        const canceled = r.a === 2;
+        Object.assign(state, { phase: canceled ? 'idle' : 'error', received: 0, error: canceled ? '' : r.t });
+        return { ok: false, error: r.t };
+      });
+      return downloading;
+    };
+    const install = () => {
+      if (state.phase !== 'ready') return Promise.resolve({ ok: false, error: state.phase === 'installing' ? 'The update is already being installed.' : 'There is no downloaded update ready to install.' });
+      saveStore();
+      let why; try { why = N.updateInstall(); } catch (e) { why = String((e && e.message) || e); }
+      if (why) { if (!N.updateReady()) Object.assign(state, { phase: 'error', error: why }); return Promise.resolve({ ok: false, error: why }); }
+      // The new program file is waiting for this one to close.
+      state.phase = 'installing'; N.quit(0);
+      return new Promise(() => {});
+    };
+    return {
+      deliver,
+      api: {
+        current, check: (force) => check(!!force), download, install,
+        cancel: () => { if (downloading) N.updateCancel(); },
+        state: () => Object.assign({}, state),
+        last: () => (kept.answer ? answer(true) : null),
+        result: env.updatedFrom === undefined ? null : { from: String(env.updatedFrom), failed: env.updateFailed === undefined ? null : String(env.updateFailed) },
+      },
+    };
+  })();
+
   def('KHost', {
-    native: true, version: env.version, gpu: !!env.gpu,
+    native: true, version: env.builtVersion, gpu: !!env.gpu,
     quit: (code) => { saveStore(); N.quit(code | 0); }, setFullscreen: (on) => N.setFullscreen(on ? 1 : 0), isFullscreen: () => !!N.isFullscreen(), setTitle: (t) => { document.title = String(t); N.setTitle(String(t)); },
     openExternal: (url) => N.openExternal(String(url)),
     setCursor: (name) => { N.setCursor(String(name)); }, clipboardText: () => { try { return String(N.clipboardRead() || ''); } catch (e) { return ''; } }, setClipboardText: (t) => { N.clipboardWrite(String(t)); },
     shader: (src) => new Shader(N.shaderCompile(String(src))),
     stats: (reset) => N.stats(reset ? 1 : 0),
+    dataDir: String(env.dataDir), logPath: String(env.logPath), openPath: (path) => { try { return !!N.openPath(String(path)); } catch (e) { return false; } },
+    notices: () => N.notices(), showNotices: () => { try { return !!N.showNotices(); } catch (e) { return false; } },
+    update: update.api,
     dom: { document, addEventListener: wAdd, removeEventListener: wRemove, dispatchEvent: wDispatch, window: winTarget },
   });
 
@@ -737,6 +866,10 @@
       write: (path, text) => N.writeFile(String(path), String(text)), read: (path) => N.readFile(String(path)),
       resize: (w, h) => N.resizeWindow(w | 0, h | 0),
       args: env.args || [],
+      // what Windows says about a program file: { signed, signer or why, product, version, sha256 }
+      fileFacts: (path) => { const [ok, who, product, version, sha256] = String(N.fileFacts(String(path))).split('\n'); return ok === 'ok' ? { signed: true, signer: who, product, version, sha256 } : { signed: false, why: who, product, version, sha256 }; },
+      // the taskbar identity Windows has for this process
+      appId: () => String(N.fileFacts('')).split('\n')[5] || '',
     });
   }
   return hostEvent;

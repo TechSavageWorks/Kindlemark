@@ -12,9 +12,9 @@ use skia_safe::{
     TextBlobBuilder, Typeface,
 };
 
-static ALEGREYA_400: &[u8] = include_bytes!("../fonts/AlegreyaSans-Regular.ttf");
+pub static ALEGREYA_400: &[u8] = include_bytes!("../fonts/AlegreyaSans-Regular.ttf");
 static ALEGREYA_500: &[u8] = include_bytes!("../fonts/AlegreyaSans-Medium.ttf");
-static ALEGREYA_700: &[u8] = include_bytes!("../fonts/AlegreyaSans-Bold.ttf");
+pub static ALEGREYA_700: &[u8] = include_bytes!("../fonts/AlegreyaSans-Bold.ttf");
 static ALEGREYA_800: &[u8] = include_bytes!("../fonts/AlegreyaSans-ExtraBold.ttf");
 static GRENZE_VAR: &[u8] = include_bytes!("../fonts/GrenzeGotisch[wght].ttf");
 

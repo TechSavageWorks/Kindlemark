@@ -102,5 +102,6 @@ pub mod ev {
         FRAME_STEP,
         FRAME_END,
         SETTINGS,
+        UPDATE,
     );
 }

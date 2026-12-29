@@ -134,6 +134,8 @@ The Windows app looks for a newer release when it starts, every five minutes whi
 | Saved game and settings | `%APPDATA%\Kindlemark\storage.json` |
 | Log | `%APPDATA%\Kindlemark\Kindlemark.log` |
 | Downloaded update, until installed | `%APPDATA%\Kindlemark\update\` |
+| The version you had before an update | `Kindlemark.old.exe`, beside `Kindlemark.exe` |
+| What an update did | `%APPDATA%\Kindlemark\Update.log` |
 | Panels, sound, grid, automatic turn end | **Menu** in the game |
 | Full screen, updates, license notices | **About and updates** on the title screen or in the **Menu** |
 

@@ -56,6 +56,10 @@ jobs:
         run: scripts/ci/build-windows.ps1
       - name: Play it
         run: scripts/ci/smoke.ps1
+      - name: Check the notices
+        run: python native/tools/notices.py --check
+      - name: Test updating
+        run: python native/tests/update-run.py dist/Kindlemark.exe
       - uses: actions/upload-artifact@v4
         if: always()
         with:
