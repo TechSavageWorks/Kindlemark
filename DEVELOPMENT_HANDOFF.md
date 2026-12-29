@@ -4,7 +4,7 @@ Read [AGENTS.md](AGENTS.md) first. This file records where the project stands.
 
 ## Current state
 
-- **Version:** 1.0.0 (`native/Cargo.toml`). Nothing is released yet.
+- **Version:** 1.0.0 (`native/Cargo.toml`), released 2026-12-29 from commit `94f0c60`: <https://github.com/TechSavageWorks/Kindlemark/releases/tag/v1.0.0>.
 - **Repository and update feed:** <https://github.com/TechSavageWorks/Kindlemark>, public. The app reads `releases/latest` of this repository; release assets are `Kindlemark.exe` and `SHA256SUMS`.
 - **Platform:** Windows 10 and 11, 64-bit. The same game files also run in a browser from `index.html`.
 
@@ -69,7 +69,7 @@ On GitHub (pull request 1, first push): the hosted Windows job built in 2 min 39
 - **No license chosen.** The source is public to read; the README says so and has no License section. Third-party notices ship with the app.
 - **Update notice placement:** a card in the bottom-right corner of the title screen. During a game a note slip announces the new version instead, so the map is never covered.
 - **Screen readers:** the app draws everything itself and exposes no accessibility tree. Keyboard control works throughout.
-- **README screenshots** are not in yet. They follow in a separate change after the first release is verified (Windows first).
+- **README screenshots** were captured from the signed 1.0.0 app, from a game the computer played to turn 85 (seed 4242). Recapture them when a change visibly alters those screens.
 - Hand cursors: grab, grabbing and move all show the four-way arrow.
 - **Updater, not yet run:** the fallback when the certificate revocation list cannot be reached; installing from a folder the user cannot write to (the code refuses with a sentence and keeps the download); the license notices actually opening in a text viewer.
 - The start-up error window is a plain window drawn by the app (title, message, log path, **Copy the details**, **Close**); it is the one screen not drawn by the game's own panels, because it appears when those could not start.
@@ -79,6 +79,21 @@ On GitHub (pull request 1, first push): the hosted Windows job built in 2 min 39
 
 The owner approved, for this task: a native Windows app that runs the same game files, with no web view; signing with the existing Azure setup; the full release path (push, pull request, merge when checks pass, publish the signed release); and public source in one public repository. This is history, not a standing grant.
 
-## Release timings
+## Release record
 
-None yet. Record queue, build, test, sign, publish and verify times here after each release.
+**1.0.0, 2026-12-29** (Release run 52472783337 on `main` at `94f0c60`):
+
+| Step | Time |
+|---|---|
+| Queue | 3 s |
+| Checkout and cache restore | 1 min 23 s |
+| Build | 31 s |
+| Azure sign-in and signing | 21 s |
+| Hidden play-through of the signed file | 1 min 20 s |
+| Updater tests on the signed file (95 of 95, including "a signed build is accepted") | 1 min 10 s |
+| Publish | 5 s |
+| Dispatch to published | 4 min 58 s |
+
+Verified after publishing, on the developer PC: the release is public and marked latest; `Kindlemark.exe` is 53,937,296 bytes; its SHA-256 matches `SHA256SUMS` and the digest GitHub reports; the signature is valid and timestamped; ProductVersion is 1.0.0. End to end against the live release: the downloaded exe, started with `--version-as 0.9.0`, found 1.0.0, downloaded it, passed every check including the same-signer signature check, swapped itself in, restarted with `result = { from, failed: null }`, and kept `Kindlemark.old.exe`.
+
+Not verified on a second computer: first start on a PC that has never run it (SmartScreen behavior), and the game's sound through speakers.
