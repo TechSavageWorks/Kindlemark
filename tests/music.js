@@ -40,7 +40,7 @@ for (const mood of Object.keys(M.MOODS)) {
     assert.ok(most <= 24, `${tag}: ${most} notes ring at once`);
     seen.add(s.key + ' ' + lead.map((x) => x.m).join(' ')); count++;
   }
-  if (D.same) assert.equal(seen.size, 1, 'the title tune is always the same'); else assert.ok(seen.size >= 40, `${mood}: ${seen.size} different songs out of 200`);
+  if (D.tune) assert.equal(seen.size, 1, 'the title tune is always the same'); else assert.ok(seen.size >= 40, `${mood}: ${seen.size} different songs out of 200`);
   assert.equal(JSON.stringify(M.strip(mood, 7)), JSON.stringify(M.strip(mood, 7)), 'the same number punches the same strip');
 }
 
@@ -63,7 +63,7 @@ const mixdown = () => { const n = Math.ceil((now + 5) * 48000), mix = new Float3
   assert.ok(longest / 48000 < 0.6, 'the longest silence in three minutes is ' + (longest / 48000).toFixed(2) + ' s');
   for (const p of played) for (let i = 0; i < p.d.length; i += 7) assert.ok(Number.isFinite(p.d[i]), 'every sample is a number');
   // the title screen changes the song at once; war changes it at the next fourth bar
-  let before = M.state().strips; M.mood('title'); await run(3); st = M.state(); assert.ok(st.strips === before + 1 && st.mood === 'title' && st.bpm === 152, 'reaching the title screen starts the title tune');
+  let before = M.state().strips; M.mood('title'); await run(3); st = M.state(); assert.ok(st.strips === before + 1 && st.mood === 'title' && st.bpm === 132, 'reaching the title screen starts the title tune');
   M.mood('calm'); await run(8); before = M.state().strips; M.mood('war'); await run(12); st = M.state(); assert.ok(st.strips === before + 1 && st.bpm >= 132, 'war starts a war song within a few bars: ' + JSON.stringify(st));
   // off: nothing more is started, and the choice is remembered
   M.set(false); const had = played.length; await run(40); assert.equal(played.length, had, 'no notes after music is turned off'); assert.equal(store['kindlemark.music'], '0'); assert.equal(M.on(), false);

@@ -2,20 +2,14 @@
 // strips, while a keeper taps the time on the Table's edge with a folded card. Each strip is one song built around a
 // riff: a two-bar figure that comes back over every chord (riff, riff, riff lifted a third, an ending), then a
 // middle part on a second riff, then the first one again. One strip follows another without a break.
-// There are three kinds: the title waltz, which is always the same tune, bright songs for peace and driving ones for war.
+// There are three kinds: the title theme, which is one written-out tune and always the same, bright songs for peace
+// and driving ones for war.
 (function (root) {
   'use strict';
   const K = root.K, MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
   // A riff is two bars of notes: [half-beat it starts on, step above the chord's own note, length in half-beats].
   // Steps 0, 2, 4 and 7 are the chord itself; 1, 3 and 5 pass between them. Chord notes sit on the strong beats.
   const RIFFS = {
-    // three beats to the bar: half-beats 0 to 5, then 6 to 11
-    title: [
-      [[0, 4, 2], [2, 2, 1], [3, 4, 1], [4, 7, 2], [6, 5, 2], [8, 4, 2], [10, 2, 2]],
-      [[0, 0, 2], [2, 2, 2], [4, 4, 2], [6, 7, 3], [9, 5, 1], [10, 4, 2]],
-      [[0, 7, 2], [2, 5, 1], [3, 4, 1], [4, 2, 2], [6, 4, 2], [8, 2, 1], [9, 1, 1], [10, 0, 2]],
-      [[0, 2, 1], [1, 4, 1], [2, 7, 2], [4, 4, 2], [6, 5, 1], [7, 4, 1], [8, 2, 2], [10, 4, 2]],
-    ],
     // four beats to the bar: half-beats 0 to 7, then 8 to 15
     calm: [
       [[0, 0, 1], [1, 2, 1], [2, 4, 2], [4, 2, 1], [5, 4, 1], [6, 7, 2], [8, 5, 1], [9, 4, 1], [10, 2, 2], [12, 4, 1], [13, 2, 1], [14, 0, 2]],
@@ -32,10 +26,35 @@
       [[0, 7, 1], [1, 4, 1], [2, 7, 1], [3, 4, 1], [4, 5, 2], [6, 4, 2], [8, 2, 1], [9, 4, 1], [10, 2, 1], [11, 0, 1], [12, 1, 2], [14, 0, 2]],
     ],
   };
+  // The title theme, written out bar by bar: [half-beat it starts on, step of the scale above the home note, length in
+  // half-beats]. Its first bar (a leap up the chord, then three steps down) comes back in bars 3, 5 and 6; bars 2 and 4
+  // answer it; bar 7 climbs and bar 8 comes home. The middle part answers in longer notes.
+  const THEME = {
+    A: [
+      [[0, 2, 1], [1, 4, 1], [2, 7, 2], [4, 5, 1], [5, 4, 1], [6, 2, 2]],
+      [[0, 1, 1], [1, 2, 1], [2, 4, 3], [5, 2, 1], [6, 4, 2]],
+      [[0, 5, 1], [1, 7, 1], [2, 10, 2], [4, 8, 1], [5, 7, 1], [6, 5, 2]],
+      [[0, 6, 1], [1, 7, 1], [2, 8, 3], [5, 6, 1], [6, 4, 2]],
+      [[0, 2, 1], [1, 4, 1], [2, 7, 2], [4, 5, 1], [5, 4, 1], [6, 2, 2]],
+      [[0, 5, 1], [1, 7, 1], [2, 9, 2], [4, 8, 1], [5, 7, 1], [6, 5, 2]],
+      [[0, 4, 1], [1, 5, 1], [2, 6, 1], [3, 7, 1], [4, 8, 2], [6, 6, 2]],
+      [[0, 7, 2], [2, 4, 1], [3, 2, 1], [4, 0, 4]],
+    ],
+    B: [
+      [[0, 7, 3], [3, 5, 1], [4, 3, 2], [6, 5, 2]],
+      [[0, 4, 3], [3, 2, 1], [4, 0, 2], [6, 2, 2]],
+      [[0, 8, 3], [3, 6, 1], [4, 4, 2], [6, 6, 2]],
+      [[0, 7, 2], [2, 6, 1], [3, 5, 1], [4, 2, 4]],
+      [[0, 3, 1], [1, 5, 1], [2, 7, 2], [4, 10, 2], [6, 9, 1], [7, 8, 1]],
+      [[0, 9, 3], [3, 7, 1], [4, 4, 4]],
+      [[0, 1, 1], [1, 3, 1], [2, 5, 2], [4, 8, 2], [6, 7, 1], [7, 5, 1]],
+      [[0, 6, 2], [2, 8, 2], [4, 4, 1], [5, 5, 1], [6, 6, 1], [7, 8, 1]],
+    ],
+  };
   // keys: home notes to choose from (60 is middle C). bpm: slowest and fastest. A and B: runs of eight chords for the
-  // main and middle parts, as steps of the scale from 0. center: the pitch the tune sits around. same: always the same song.
+  // main and middle parts, as steps of the scale from 0. center: the pitch the tune sits around. tune: a written-out tune in place of riffs, always the same song.
   const MOODS = {
-    title: { keys: [62], minor: false, beats: 3, bpm: [152, 152], center: 72, same: true, A: [[0, 4, 5, 3, 0, 4, 3, 4]], B: [[3, 0, 4, 5, 3, 0, 1, 4]] },
+    title: { keys: [62], minor: false, beats: 4, bpm: [132, 132], center: 72, tune: THEME, A: [[0, 0, 3, 4, 0, 5, 4, 0]], B: [[3, 0, 4, 5, 3, 0, 1, 4]] },
     calm: { keys: [55, 57, 60, 62, 53], minor: false, beats: 4, bpm: [106, 116], center: 70, A: [[0, 4, 5, 3, 0, 4, 3, 4], [0, 5, 3, 4, 0, 5, 1, 4], [0, 3, 5, 4, 0, 3, 1, 4]], B: [[3, 0, 4, 5, 3, 0, 1, 4], [5, 3, 0, 4, 5, 3, 4, 4]] },
     war: { keys: [50, 52, 57, 55], minor: true, beats: 4, bpm: [132, 142], center: 67, A: [[0, 5, 6, 4, 0, 5, 3, 4], [0, 6, 5, 4, 0, 3, 6, 4], [0, 0, 5, 6, 0, 0, 3, 4]], B: [[5, 6, 0, 0, 5, 6, 4, 4], [3, 0, 6, 4, 3, 0, 4, 4]] },
   };
@@ -46,15 +65,16 @@
   // octave up), 'arp', 'bass', 'tap' or 'thump', m: pitch (60 is middle C; none for the last two), v: strength 0 to 1,
   // len: how long it rings }, in order of time. bounds: the times of every fourth bar, where the song may be cut short.
   function strip(mood, seed) {
-    const name = MOODS[mood] ? mood : 'calm', M = MOODS[name], r = rng(M.same ? 1 : seed), pick = (a) => a[Math.floor(r() * a.length)];
+    const name = MOODS[mood] ? mood : 'calm', M = MOODS[name], r = rng(M.tune ? 1 : seed), pick = (a) => a[Math.floor(r() * a.length)];
     const scale = M.minor ? MIN : MAJ, up = (i) => 12 * Math.floor(i / 7) + scale[((i % 7) + 7) % 7];   // semitones above the home note for step i of the scale
     const key = pick(M.keys), bpm = Math.round(M.bpm[0] + r() * (M.bpm[1] - M.bpm[0])), slots = M.beats * 2, slot = 30 / bpm, bar = slots * slot, notes = [];
     const near = (m, c) => { while (m < c - 6) m += 12; while (m >= c + 6) m -= 12; return m; };
     const tone = (c, d, center) => near(key + up(c), center) + up(c + d) - up(c);   // step d above chord c's own note, with that note placed near center
     const put = (k, t, m, v, len) => notes.push({ t: Math.max(0, t + (m == null ? 0 : (r() - 0.5) * 0.01)), k, m, v: v * (0.92 + r() * 0.16), len });   // a hand on the crank is never quite even
-    const riffs = RIFFS[name], ri = Math.floor(r() * riffs.length), rj = (ri + 1 + Math.floor(r() * (riffs.length - 1))) % riffs.length, chA = pick(M.A), chB = pick(M.B);
+    const riffs = RIFFS[name] || [null, null], ri = Math.floor(r() * riffs.length), rj = (ri + 1 + Math.floor(r() * (riffs.length - 1))) % riffs.length, chA = pick(M.A), chB = pick(M.B);
     // the song: two bars to set the time, the riff twice over, a middle part on another riff, and the riff again to end at home
     const plan = [{ part: 'in', chords: [0, 0] }, { part: 'A', n: 1, chords: chA, riff: riffs[ri] }, { part: 'A', n: 2, chords: chA, riff: riffs[ri] }, { part: 'B', chords: chB, riff: riffs[rj] }, { part: 'A', n: 3, chords: chA.slice(0, 6).concat([4, 0]), riff: riffs[ri] }];
+    const home = near(key, M.center + 4);   // the home note the written-out tune counts from
     const bounds = []; let b0 = 0;
     for (const S of plan) {
       const t0 = b0 * bar;
@@ -62,11 +82,7 @@
         const c = S.chords[b], t = t0 + b * bar, full = S.part === 'A', quiet = S.part === 'in' && b === 0;
         if (S.part !== 'in' && b % 4 === 0) bounds.push(t);
         // under the tune: a plucked low note, the chord's other notes answering off the beat, and a card tapped on the Table's edge
-        if (M.beats === 3) {
-          put('bass', t, tone(c, 0, 48), 1, 0.9);
-          for (const s of [2, 4]) { put('arp', t + s * slot, tone(c, 2, 60), 0.75, 0.5); put('arp', t + s * slot, tone(c, 4, 60), 0.75, 0.5); if (!quiet) put('tap', t + s * slot, null, 0.55, 0.06); }
-          if (full) put('thump', t, null, 0.6, 0.18);
-        } else if (name === 'war') {
+        if (name === 'war') {
           [1, 0.5, 0.65, 0.9, 0.5, 0.65, 0.9, 0.6].forEach((v, s) => put('bass', t + s * slot, tone(c, s === 2 || s === 5 || s === 7 ? 7 : 0, 46), v, 0.42));
           for (const s of [0, 4]) { put('arp', t + s * slot, tone(c, 2, 60), 0.7, 0.8); put('arp', t + s * slot, tone(c, 4, 60), 0.7, 0.8); }
           if (!quiet) { for (const s of [2, 6]) put('tap', t + s * slot, null, 1, 0.06); put('tap', t + 7 * slot, null, 0.45, 0.06); }
@@ -79,14 +95,17 @@
         }
       }
       // the tune: the riff over each pair of chords, the third time lifted a third, the fourth time closed with three falling notes
-      if (S.riff) {
-        const lead = (t, m, v, du) => { const len = Math.min(2.1, 0.55 + du * slot * 1.1); put('lead', t, m, v * (S.part === 'B' ? 0.88 : 1), len); if (S.n === 2) put('low', t, m - 12, v * 0.3, len * 0.8); if (S.n === 3 && du >= 2) put('high', t, m + 12, v * 0.26, len * 0.7); };
+      if (S.part !== 'in' && M.tune) {
+        const lead = (t, m, v, du) => { const len = Math.min(2.1, 0.55 + du * slot * 1.1); put('lead', t, m, v * (S.part === 'B' ? 0.9 : 1), len); if (S.n === 2) put('low', t, m - 12, v * 0.3, len * 0.8); if (S.n === 3 && du >= 2 && m + 12 <= 98) put('high', t, m + 12, v * 0.26, len * 0.7); };
+        M.tune[S.part].forEach((notes, b) => { for (const [sl, st, du] of notes) lead(t0 + (b * slots + sl) * slot, home + up(st), sl === 0 ? 1 : sl % 2 === 0 ? 0.85 : 0.72, du); });
+      } else if (S.riff) {
+        const lead = (t, m, v, du) => { const len = Math.min(2.1, 0.55 + du * slot * 1.1); put('lead', t, m, v * (S.part === 'B' ? 0.88 : 1), len); if (S.n === 2) put('low', t, m - 12, v * 0.3, len * 0.8); if (S.n === 3 && du >= 2 && m + 12 <= 98) put('high', t, m + 12, v * 0.26, len * 0.7); };
         const top = Math.max(...S.riff.filter((x) => x[0] >= slots).map((x) => x[1]));
         for (let s = 0; s < 4; s++) for (const [sl, d, du] of S.riff) {
           const second = sl >= slots; if (s === 3 && second) continue;
           lead(t0 + (2 * s * slots + sl) * slot, tone(S.chords[2 * s + (second ? 1 : 0)], d + (s === 2 && second && top <= 5 ? 2 : 0), M.center), sl % slots === 0 ? 1 : sl % 2 === 0 ? 0.85 : 0.72, du);
         }
-        [2, 1, 0].forEach((d, i) => lead(t0 + (7 * slots + i * (M.beats === 3 ? 2 : 1)) * slot, tone(S.chords[7], d, M.center), i === 2 ? 1 : 0.8, i === 2 ? slots : 1));
+        [2, 1, 0].forEach((d, i) => lead(t0 + (7 * slots + i) * slot, tone(S.chords[7], d, M.center), i === 2 ? 1 : 0.8, i === 2 ? slots : 1));
       }
       b0 += S.chords.length;
     }
