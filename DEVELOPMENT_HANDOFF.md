@@ -4,7 +4,8 @@ Read [AGENTS.md](AGENTS.md) first. This file records where the project stands.
 
 ## Current state
 
-- **Version:** 1.0.0 (`native/Cargo.toml`), released 2026-12-29 from commit `94f0c60`: <https://github.com/TechSavageWorks/Kindlemark/releases/tag/v1.0.0>.
+- **Version:** 1.1.0 (`native/Cargo.toml`), which adds music. 1.0.0 was released 2026-12-29 from commit `94f0c60`: <https://github.com/TechSavageWorks/Kindlemark/releases/tag/v1.0.0>. The release record at the end has each release.
+- **Music** (`src/music.js`): a new tune is made up for each play from a key, a run of chords and two short ideas, and played with the same sound building blocks as the effects. Three kinds: title, calm and war (`K.music.mood`, set in `showTitle` and `draw` in `src/ui.js`). Its switch is `kindlemark.music` (on unless `0`), separate from `kindlemark.mute`. `paper/sound.js` works a pure note out without a sine per sample and ramps a stretch at a time; the nine effects came out the same to within 0.000001 before and after that change.
 - **Repository and update feed:** <https://github.com/TechSavageWorks/Kindlemark>, public. The app reads `releases/latest` of this repository; release assets are `Kindlemark.exe` and `SHA256SUMS`.
 - **Platform:** Windows 10 and 11, 64-bit. The same game files also run in a browser from `index.html`.
 
@@ -45,6 +46,7 @@ Settings keys start with `kindlemark.`; see rule 11 in AGENTS.md before renaming
 On the developer PC (Windows 11, RTX 4090), on branch `feat/windows-app`:
 
 - `node tests/paper.js`, `rules.js`, `worlds.js`, `trade.js`, `review.js` and `simulate.js 2` pass.
+- Music, on `feat/music` (1.1.0): `node tests/music.js` passes (600 tunes; one played to memory at a loudest moment of 0.29 and an average of -31 dB, against 0.14 to 0.63 for the effects). In the built 1.1.0 app, hidden and with no sound device, the title, calm and Menu switch steps pass and the smoke play-through passes in 18 s. In a muted headless Chrome the same steps pass with no page errors. Nobody has yet listened to it through speakers.
 - `scripts\ci\smoke.ps1` passes against the built 1.0.0 exe with its embedded scripts: 17 s with the graphics card, 50 s with the processor renderer (`KINDLEMARK_RASTER=1`).
 - The same play-through passes at 960x600, 1280x720 at 125%, 1920x1200 at 150% and 2560x1440 at 200%.
 - Browser against app layout: every panel's boxes match at four window sizes, except one note box whose height depends on timing.

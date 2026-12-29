@@ -46,6 +46,7 @@
         ['Tissue and foil', 'Seas are strips of blue paper and lakes are layered tissue with a little foil, because water is the one thing on the Table that will not hold still.'],
         ['Tacks and tape', 'A tack is a promise that a thing is known and will be kept. Tape is a mend. Nothing on the Table is replaced if it can be repaired.'],
         ['Card figures', "Every company that marches is cut from card and stood on the Table in its people's colors. A figure is marked the way its company was hurt, whether cut, pierced, crushed or burned, so that the Table tells the truth. If the company is lost, the pieces are kept."],
+        ['The strip box', 'The music. Songs were the first thing the Thinning took, so the keepers punch each tune into a strip of paper and feed it through a little box with a crank. A tune on a strip is kept, and anybody who can turn a handle can play it. The box runs down at the end of a strip, and somebody winds it again.'],
         ['Rosettes', 'When a craft is made whole, the keepers fold a rosette for it and pin it up. A thing that has been celebrated is harder to lose.'],
         ['The shades', 'Shades are stood on the Table too. They are cut from the dark paper left over when the gray sheet is torn, and given eyes and nothing else, because nobody can remember the rest.'],
       ],

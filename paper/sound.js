@@ -15,18 +15,26 @@
     setTargetAtTime(v, t) { this.ev.push([+t, +v, 0]); return this; }
     cancelScheduledValues() { this.ev = []; return this; }
     // the value at each of out.length samples starting at time t0
+    // Worked out a stretch at a time (the stretch between two changes), so a long note costs little.
     fill(out, t0, rate) {
       const ev = this.ev.slice().sort((a, b) => a[0] - b[0]), n = out.length;
       if (!ev.length) { out.fill(this.value); return out; }
-      let k = -1;
-      for (let i = 0; i < n; i++) {
-        const t = t0 + i / rate; while (k + 1 < ev.length && ev[k + 1][0] <= t) k++;
-        const a = k < 0 ? null : ev[k], b = ev[k + 1];
-        if (!a) { out[i] = this.value; continue; }
-        if (b && b[2]) { const u = (t - a[0]) / Math.max(1e-9, b[0] - a[0]); out[i] = b[2] === 2 && a[1] > 0 && b[1] > 0 ? a[1] * Math.pow(b[1] / a[1], u) : a[1] + (b[1] - a[1]) * u; } else out[i] = a[1];
+      // the first sample at or after time T
+      const at = (T) => { let i = Math.ceil((T - t0) * rate); while (i > 0 && t0 + (i - 1) / rate >= T) i--; while (t0 + i / rate < T) i++; return Math.max(0, Math.min(n, i)); };
+      let i = 0, end = at(ev[0][0]);
+      for (; i < end; i++) out[i] = this.value;
+      for (let k = 0; k < ev.length && i < n; k++) {
+        const a = ev[k], b = ev[k + 1]; end = b ? at(b[0]) : n; if (end <= i) continue;
+        if (b && b[2]) {
+          const span = Math.max(1e-9, b[0] - a[0]);
+          if (b[2] === 2 && a[1] > 0 && b[1] > 0) { const step = Math.pow(b[1] / a[1], 1 / (span * rate)); let v = a[1] * Math.pow(b[1] / a[1], (t0 + i / rate - a[0]) / span); for (; i < end; i++) { out[i] = v; v *= step; } }
+          else { const d = b[1] - a[1]; for (; i < end; i++) out[i] = a[1] + d * ((t0 + i / rate - a[0]) / span); }
+        } else for (; i < end; i++) out[i] = a[1];
       }
       return out;
     }
+    // true when the value never changes while it plays
+    get steady() { return this.ev.every((e) => e[2] === 0 && e[1] === this.ev[0][1]); }
   }
   class Node {
     constructor(ctx) { this.context = ctx; this._out = []; }
@@ -86,7 +94,13 @@
     constructor(ctx) { super(ctx); this.type = 'sine'; this.frequency = new Param(440); this.detune = new Param(0); }
     _len(rate) { return Math.ceil(Math.min(6, this._end - this._t) * rate); }
     _make(n, rate) {
-      const f = this.frequency.fill(new Float32Array(n), this._t, rate), x = new Float32Array(n), ty = this.type; let ph = 0;
+      const x = new Float32Array(n), ty = this.type; let ph = 0;
+      if (ty === 'sine' && this.frequency.steady) {   // a pure note at one pitch: turned a step at a time, with no sine worked out per sample
+        const w = (2 * Math.PI * (this.frequency.ev.length ? this.frequency.ev[0][1] : this.frequency.value)) / rate, cw = Math.cos(w), sw = Math.sin(w); let s = 0, c = 1;
+        for (let i = 0; i < n; i++) { x[i] = s; const s2 = s * cw + c * sw; c = c * cw - s * sw; s = s2; }
+        return x;
+      }
+      const f = this.frequency.fill(new Float32Array(n), this._t, rate);
       // the corners of square and saw waves are rounded off by one sample so they do not ring
       const blep = (t, dt) => (t < dt ? ((t /= dt), t + t - t * t - 1) : t > 1 - dt ? ((t = (t - 1) / dt), t * t + t + t + 1) : 0);
       for (let i = 0; i < n; i++) {

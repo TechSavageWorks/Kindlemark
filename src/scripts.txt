@@ -17,5 +17,6 @@ ai.js
 art.js
 fog.js
 board.js
+music.js
 ui.js
 ../paper/app.js
