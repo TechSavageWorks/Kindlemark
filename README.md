@@ -71,7 +71,7 @@ For anyone who likes classic turn-based empire building and wants it on one scre
 - **Craft materials:** rivers are blue wool that runs downstream, tacked at the spring and frayed at the sea. Roads are jute twine and borders are cotton yarn in each people's color. Meadows and groves are felt patches sewn on with a running stitch. Buttons are torn strips of paper, notes are tacked up, and loose panels are held by washi tape.
 - **A map that moves like paper:** rows of paper waves slide against each other, trees rock on their folded feet, beacon flames swap between cut poses, smoke rises as paper puffs and folded birds cross the sky, all in small steps, like paper moved by hand. It holds still when reduced motion is on.
 - **A world made of paper:** the mist over new land comes off as one torn piece, peeled back and pulled away, and cards are cut, punched, crumpled, burned or left sodden depending on what struck them. All of it stays still if your device asks for reduced motion.
-- **Music from a strip box:** a little hand-cranked music box beside the Table plays a new tune every time: a waltz on the title screen, calm tunes in peace and darker ones in war. It rests between tunes, and it has its own switch in the **Menu**.
+- **Music from a strip box:** a little hand-cranked music box beside the Table plays without a break, with a card tapping the time. The title screen has its own waltz. In the game each song is new and built around a riff that keeps coming back: bright in peace, driving in war. It has its own switch in the **Menu**.
 - **Automatic saving** after every action, light and dark panels, and mouse, touch and keyboard controls.
 
 ## Screenshots
@@ -185,7 +185,7 @@ In a browser, the saved game and settings stay in that browser.
 - **Windows asks whether to run the file:** check that the publisher is shown, then choose to run it. The file is signed.
 - **The game feels slow:** update the graphics driver, then start the game again.
 - **No sound:** open **Menu**, make sure sound is on, and press **Test sound**.
-- **No music:** open **Menu** and make sure music is on. The music box rests for a few seconds between tunes.
+- **No music:** open **Menu** and make sure music is on.
 - **Something else:** the log file above says what happened. **About and updates** has a button that shows it.
 
 ## Development
