@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kindlemark on Paper (test page)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2f2a50}canvas#screen{display:block;width:100vw;height:100vh;outline:0}</style>
+</head>
+<body>
+<canvas id="screen" tabindex="0"></canvas>
+<script src="css.js"></script><script src="dom.js"></script><script src="style.js"></script><script src="layout.js"></script>
+<script src="paint.js"></script><script src="events.js"></script><script src="boot.js"></script><script src="page.js"></script>
+<script>
+// The test page: the game's own scripts run on Paper inside a browser, drawing to one canvas, so the result can
+// be compared with the real page. In the Windows app the same files run with no browser at all.
+(async () => {
+  const P = window.Paper, screen = document.getElementById('screen'), errs = (window.paperErrors = []);
+  for (const f of ['500 16px "Alegreya Sans"', '400 16px "Alegreya Sans"', '700 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '700 30px "Grenze Gotisch"', '600 30px "Grenze Gotisch"']) await document.fonts.load(f).catch(() => {});
+  const hear = {}, on = (t, f) => (hear[t] = f), pt = (e) => ({ x: e.clientX, y: e.clientY, button: e.button, buttons: e.buttons, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey });
+  const platform = {
+    createCanvas: (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), screen, dpr: () => devicePixelRatio || 1, width: () => innerWidth, height: () => innerHeight,
+    now: () => performance.now(), raf: (f) => requestAnimationFrame(f), on, setCursor: (c) => (screen.style.cursor = c), calm: () => matchMedia('(prefers-reduced-motion: reduce)').matches, dark: () => matchMedia('(prefers-color-scheme: dark)').matches,
+    error: (e) => { errs.push(String((e && e.stack) || e)); console.error(e); }, readClipboard: () => '',
+  };
+  const g = P.start(platform, P.page);
+  addEventListener('resize', () => hear.resize());
+  screen.addEventListener('pointerdown', (e) => { screen.focus(); screen.setPointerCapture(e.pointerId); hear.pointerdown(pt(e)); });
+  screen.addEventListener('pointermove', (e) => hear.pointermove(pt(e))); screen.addEventListener('pointerup', (e) => hear.pointerup(pt(e)));
+  screen.addEventListener('pointerleave', (e) => hear.pointerleave(pt(e))); screen.addEventListener('contextmenu', (e) => e.preventDefault());
+  screen.addEventListener('wheel', (e) => { e.preventDefault(); hear.wheel(Object.assign(pt(e), { deltaX: e.deltaX, deltaY: e.deltaY })); }, { passive: false });
+  addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); hear.keydown({ key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey, repeat: e.repeat }); });
+  addEventListener('keyup', (e) => hear.keyup({ key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey }));
+  // the game's files, run with Paper's document in place of the browser's
+  const over = Object.assign({}, g), win = new Proxy(window, { get: (t, k) => { if (k in over) return over[k]; const v = t[k]; return typeof v === 'function' && !/^[A-Z]/.test(String(k)) ? v.bind(t) : v; }, set: (t, k, v) => ((t[k] = v), true), has: (t, k) => k in over || k in t });
+  over.window = win; const names = Object.keys(over);
+  for (const s of P.page.scripts) {
+    const src = await (await fetch('../' + s)).text();
+    try { new Function(...names, src + '\n//# sourceURL=game/' + s)(...names.map((n) => over[n])); } catch (e) { platform.error(e); }
+  }
+  window.paperReady = true;
+})();
+</script>
+</body>
+</html>

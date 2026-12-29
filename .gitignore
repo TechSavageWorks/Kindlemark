@@ -1,0 +1,12 @@
+/native/target/
+/native/target-*/
+/native/tests/out/
+/dist/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+node_modules/
+# Working screenshots from development. README images live in docs/images/.
+/docs/*.jpg
+/docs/*.png
