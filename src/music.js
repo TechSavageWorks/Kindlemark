@@ -1,95 +1,143 @@
 // Kindlemark: music. Beside the Table sits a strip box, a small hand-cranked music box that plays punched paper
-// strips. Every strip is punched fresh from a few rules (a key, a short run of chords, two short ideas that come
-// back), so no two are the same. The box runs down at the end of a strip and rests before the next one.
-// There are three kinds of strip: a waltz for the title, a calm one for peace and a darker one for war.
+// strips, while a keeper taps the time on the Table's edge with a folded card. Each strip is one song built around a
+// riff: a two-bar figure that comes back over every chord (riff, riff, riff lifted a third, an ending), then a
+// middle part on a second riff, then the first one again. One strip follows another without a break.
+// There are three kinds: the title waltz, which is always the same tune, bright songs for peace and driving ones for war.
 (function (root) {
   'use strict';
   const K = root.K, MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
-  // key: the home note (60 is middle C). chords: runs of eight bars, as steps of the scale counted from 0.
-  // rest: how long the box rests between strips, in seconds (shortest, longest).
-  const MOODS = {
-    title: { key: 62, minor: false, beats: 3, bpm: 96, passes: 2, chords: [[0, 5, 3, 4, 0, 5, 1, 4], [0, 3, 0, 4, 5, 3, 4, 4]], rest: [5, 9] },
-    calm: { key: 55, minor: false, beats: 4, bpm: 66, passes: 1, chords: [[0, 4, 5, 3, 0, 4, 3, 4], [0, 5, 3, 4, 5, 3, 1, 4], [3, 0, 4, 5, 3, 0, 1, 4]], rest: [10, 18] },
-    war: { key: 50, minor: true, beats: 4, bpm: 80, passes: 1, chords: [[0, 5, 6, 4, 0, 5, 3, 4], [0, 3, 6, 4, 0, 6, 5, 4]], rest: [7, 12] },
+  // A riff is two bars of notes: [half-beat it starts on, step above the chord's own note, length in half-beats].
+  // Steps 0, 2, 4 and 7 are the chord itself; 1, 3 and 5 pass between them. Chord notes sit on the strong beats.
+  const RIFFS = {
+    // three beats to the bar: half-beats 0 to 5, then 6 to 11
+    title: [
+      [[0, 4, 2], [2, 2, 1], [3, 4, 1], [4, 7, 2], [6, 5, 2], [8, 4, 2], [10, 2, 2]],
+      [[0, 0, 2], [2, 2, 2], [4, 4, 2], [6, 7, 3], [9, 5, 1], [10, 4, 2]],
+      [[0, 7, 2], [2, 5, 1], [3, 4, 1], [4, 2, 2], [6, 4, 2], [8, 2, 1], [9, 1, 1], [10, 0, 2]],
+      [[0, 2, 1], [1, 4, 1], [2, 7, 2], [4, 4, 2], [6, 5, 1], [7, 4, 1], [8, 2, 2], [10, 4, 2]],
+    ],
+    // four beats to the bar: half-beats 0 to 7, then 8 to 15
+    calm: [
+      [[0, 0, 1], [1, 2, 1], [2, 4, 2], [4, 2, 1], [5, 4, 1], [6, 7, 2], [8, 5, 1], [9, 4, 1], [10, 2, 2], [12, 4, 1], [13, 2, 1], [14, 0, 2]],
+      [[0, 4, 3], [3, 2, 1], [4, 4, 1], [5, 5, 2], [7, 4, 1], [8, 7, 3], [11, 5, 1], [12, 4, 2], [14, 2, 2]],
+      [[0, 0, 1], [1, 2, 1], [2, 4, 1], [3, 7, 1], [4, 4, 1], [5, 2, 1], [6, 4, 2], [8, 5, 1], [9, 4, 1], [10, 2, 1], [11, 4, 1], [12, 2, 2], [14, 0, 2]],
+      [[0, 7, 2], [2, 4, 1], [3, 5, 1], [4, 4, 3], [8, 2, 1], [9, 4, 1], [10, 2, 1], [11, 1, 1], [12, 0, 3]],
+      [[0, 2, 1], [1, 2, 1], [2, 4, 2], [4, 2, 1], [5, 0, 1], [6, 2, 2], [8, 4, 1], [9, 4, 1], [10, 7, 2], [12, 5, 1], [13, 4, 1], [14, 2, 2]],
+      [[0, 4, 1], [1, 5, 1], [2, 4, 1], [3, 2, 1], [4, 0, 2], [6, 2, 2], [8, 4, 1], [9, 5, 1], [10, 7, 1], [11, 5, 1], [12, 4, 4]],
+    ],
+    war: [
+      [[0, 0, 1], [1, 0, 1], [2, 2, 1], [3, 0, 1], [4, 4, 2], [6, 2, 1], [7, 1, 1], [8, 0, 1], [9, 0, 1], [10, 2, 1], [11, 4, 1], [12, 5, 2], [14, 4, 2]],
+      [[0, 4, 2], [2, 4, 1], [3, 5, 1], [4, 4, 1], [5, 2, 1], [6, 0, 2], [8, 2, 2], [10, 2, 1], [11, 4, 1], [12, 2, 1], [13, 1, 1], [14, 0, 2]],
+      [[0, 0, 3], [3, 2, 1], [4, 4, 3], [7, 2, 1], [8, 5, 1], [9, 4, 1], [10, 2, 1], [11, 4, 1], [12, 0, 4]],
+      [[0, 7, 1], [1, 4, 1], [2, 7, 1], [3, 4, 1], [4, 5, 2], [6, 4, 2], [8, 2, 1], [9, 4, 1], [10, 2, 1], [11, 0, 1], [12, 1, 2], [14, 0, 2]],
+    ],
   };
-  // Which half-beats of a bar carry a tune note. The first of each bar always does.
-  const RHYTHMS = { 3: [[1, 0, 1, 0, 1, 0], [1, 0, 0, 0, 1, 0], [1, 0, 1, 1, 0, 0], [1, 0, 0, 1, 1, 0], [1, 0, 1, 0, 0, 0]], 4: [[1, 0, 1, 0, 1, 0, 0, 0], [1, 0, 0, 1, 0, 0, 1, 0], [1, 0, 1, 1, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 1, 0], [1, 0, 0, 0, 1, 1, 0, 0]] };
-  const STEPS = [-2, -1, -1, -1, 0, 1, 1, 1, 2];   // how far the tune moves along its five notes from one note to the next
+  // keys: home notes to choose from (60 is middle C). bpm: slowest and fastest. A and B: runs of eight chords for the
+  // main and middle parts, as steps of the scale from 0. center: the pitch the tune sits around. same: always the same song.
+  const MOODS = {
+    title: { keys: [62], minor: false, beats: 3, bpm: [152, 152], center: 72, same: true, A: [[0, 4, 5, 3, 0, 4, 3, 4]], B: [[3, 0, 4, 5, 3, 0, 1, 4]] },
+    calm: { keys: [55, 57, 60, 62, 53], minor: false, beats: 4, bpm: [106, 116], center: 70, A: [[0, 4, 5, 3, 0, 4, 3, 4], [0, 5, 3, 4, 0, 5, 1, 4], [0, 3, 5, 4, 0, 3, 1, 4]], B: [[3, 0, 4, 5, 3, 0, 1, 4], [5, 3, 0, 4, 5, 3, 4, 4]] },
+    war: { keys: [50, 52, 57, 55], minor: true, beats: 4, bpm: [132, 142], center: 67, A: [[0, 5, 6, 4, 0, 5, 3, 4], [0, 6, 5, 4, 0, 3, 6, 4], [0, 0, 5, 6, 0, 0, 3, 4]], B: [[5, 6, 0, 0, 5, 6, 4, 4], [3, 0, 6, 4, 3, 0, 4, 4]] },
+  };
   const rng = (seed) => { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-  // Punches one strip: a list of notes { t: seconds from the start, m: pitch (60 is middle C), v: loudness 0 to 1,
-  // len: how long it rings }, in order of time, and how long the strip lasts.
+  // Punches one strip. notes: { t: seconds from the start, k: 'lead', 'low' (the tune an octave down), 'high' (an
+  // octave up), 'arp', 'bass', 'tap' or 'thump', m: pitch (60 is middle C; none for the last two), v: strength 0 to 1,
+  // len: how long it rings }, in order of time. bounds: the times of every fourth bar, where the song may be cut short.
   function strip(mood, seed) {
-    const M = MOODS[mood] || MOODS.calm, r = rng(seed), pick = (a) => a[Math.floor(r() * a.length)];
-    const scale = M.minor ? MIN : MAJ, five = M.minor ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5], pc = (deg) => (M.key + scale[((deg % 7) + 7) % 7]) % 12;
-    const chords = pick(M.chords), slots = M.beats * 2, slot = 30 / M.bpm, bar = slots * slot, notes = [];
-    // the tune keeps to five notes of the scale, between the G above middle C and two octaves up
-    const ladder = []; for (let m = 67; m <= 91; m++) if (five.some((d) => pc(d) === m % 12)) ladder.push(m);
-    const inChord = (c) => { const t = [c, c + 2, c + 4].map(pc); return (m) => t.includes(m % 12); };
-    const near = (i, ok) => { for (let d = 0; d < ladder.length; d++) { if (i + d < ladder.length && ok(ladder[i + d])) return i + d; if (i - d >= 0 && ok(ladder[i - d])) return i - d; } return i; };
-    const low = (deg, from) => from + ((pc(deg) - (from % 12) + 12) % 12);   // that step of the scale, in the octave starting at `from`
-    const ring = (m) => Math.max(0.9, Math.min(2.6, 2.6 - (m - 48) * 0.035));   // low notes ring longer
-    const put = (t, m, v) => notes.push({ t: Math.max(0, t + (r() - 0.5) * 0.014), m, v: v * (0.9 + r() * 0.2), len: ring(m) });   // a hand on the crank is never quite even
-    const idea = () => ({ rhythm: pick(RHYTHMS[M.beats]), steps: Array.from({ length: slots }, () => pick(STEPS)) });
-    const A = idea(), B = idea(), form = [A, A, B, A, A, B, B, A];
-    let at = near(Math.floor(ladder.length / 2), inChord(chords[0]));
-    const bars = chords.length * M.passes;
-    for (let b = 0; b < bars; b++) {
-      const c = chords[b % chords.length], t0 = b * bar, ok = inChord(c), I = form[b % form.length], again = b >= chords.length;
-      // under the tune: the chord's lowest note on the first beat, then a light answer
-      put(t0, low(c, 48), 0.85);
-      if (M.beats === 3) { put(t0 + 2 * slot, low(c + 2, 60), 0.4); put(t0 + 4 * slot, low(c + 4, 60), 0.4); }
-      else { put(t0 + 4 * slot, low(c + 4, 53), 0.5); if (mood === 'war') put(t0 + 6 * slot, low(c, 48), 0.55); }
-      for (let s = 0; s < slots; s++) {
-        if (!I.rhythm[s]) continue;
-        at += again && r() < 0.3 ? pick(STEPS) : I.steps[s];   // the second time through, the idea is bent a little
-        if (at < 0) at = -at; if (at >= ladder.length) at = 2 * (ladder.length - 1) - at; at = Math.max(0, Math.min(ladder.length - 1, at));
-        if (s === 0) at = near(at, ok);   // the first note of a bar belongs to its chord
-        put(t0 + s * slot, ladder[at], s === 0 ? 1 : 0.78);
+    const name = MOODS[mood] ? mood : 'calm', M = MOODS[name], r = rng(M.same ? 1 : seed), pick = (a) => a[Math.floor(r() * a.length)];
+    const scale = M.minor ? MIN : MAJ, up = (i) => 12 * Math.floor(i / 7) + scale[((i % 7) + 7) % 7];   // semitones above the home note for step i of the scale
+    const key = pick(M.keys), bpm = Math.round(M.bpm[0] + r() * (M.bpm[1] - M.bpm[0])), slots = M.beats * 2, slot = 30 / bpm, bar = slots * slot, notes = [];
+    const near = (m, c) => { while (m < c - 6) m += 12; while (m >= c + 6) m -= 12; return m; };
+    const tone = (c, d, center) => near(key + up(c), center) + up(c + d) - up(c);   // step d above chord c's own note, with that note placed near center
+    const put = (k, t, m, v, len) => notes.push({ t: Math.max(0, t + (m == null ? 0 : (r() - 0.5) * 0.01)), k, m, v: v * (0.92 + r() * 0.16), len });   // a hand on the crank is never quite even
+    const riffs = RIFFS[name], ri = Math.floor(r() * riffs.length), rj = (ri + 1 + Math.floor(r() * (riffs.length - 1))) % riffs.length, chA = pick(M.A), chB = pick(M.B);
+    // the song: two bars to set the time, the riff twice over, a middle part on another riff, and the riff again to end at home
+    const plan = [{ part: 'in', chords: [0, 0] }, { part: 'A', n: 1, chords: chA, riff: riffs[ri] }, { part: 'A', n: 2, chords: chA, riff: riffs[ri] }, { part: 'B', chords: chB, riff: riffs[rj] }, { part: 'A', n: 3, chords: chA.slice(0, 6).concat([4, 0]), riff: riffs[ri] }];
+    const bounds = []; let b0 = 0;
+    for (const S of plan) {
+      const t0 = b0 * bar;
+      for (let b = 0; b < S.chords.length; b++) {
+        const c = S.chords[b], t = t0 + b * bar, full = S.part === 'A', quiet = S.part === 'in' && b === 0;
+        if (S.part !== 'in' && b % 4 === 0) bounds.push(t);
+        // under the tune: a plucked low note, the chord's other notes answering off the beat, and a card tapped on the Table's edge
+        if (M.beats === 3) {
+          put('bass', t, tone(c, 0, 48), 1, 0.9);
+          for (const s of [2, 4]) { put('arp', t + s * slot, tone(c, 2, 60), 0.75, 0.5); put('arp', t + s * slot, tone(c, 4, 60), 0.75, 0.5); if (!quiet) put('tap', t + s * slot, null, 0.55, 0.06); }
+          if (full) put('thump', t, null, 0.6, 0.18);
+        } else if (name === 'war') {
+          [1, 0.5, 0.65, 0.9, 0.5, 0.65, 0.9, 0.6].forEach((v, s) => put('bass', t + s * slot, tone(c, s === 2 || s === 5 || s === 7 ? 7 : 0, 46), v, 0.42));
+          for (const s of [0, 4]) { put('arp', t + s * slot, tone(c, 2, 60), 0.7, 0.8); put('arp', t + s * slot, tone(c, 4, 60), 0.7, 0.8); }
+          if (!quiet) { for (const s of [2, 6]) put('tap', t + s * slot, null, 1, 0.06); put('tap', t + 7 * slot, null, 0.45, 0.06); }
+          if (S.part !== 'B' && !quiet) { put('thump', t, null, 1, 0.18); put('thump', t + 3 * slot, null, 0.7, 0.18); if (full) put('thump', t + 6 * slot, null, 0.7, 0.18); }
+        } else {
+          put('bass', t, tone(c, 0, 48), 1, 0.8); put('bass', t + 4 * slot, tone(c, 4, 48), 0.75, 0.6); put('bass', t + 6 * slot, tone(c, 0, 48), 0.55, 0.5);
+          [2, 4, 7, 4].forEach((d, i) => put('arp', t + (2 * i + 1) * slot, tone(c, d, 60), 0.7, 0.5));
+          if (!quiet) for (const s of [2, 6]) put('tap', t + s * slot, null, 0.7, 0.06);
+          if (full) { put('thump', t, null, 0.7, 0.18); put('thump', t + 5 * slot, null, 0.4, 0.18); }
+        }
       }
+      // the tune: the riff over each pair of chords, the third time lifted a third, the fourth time closed with three falling notes
+      if (S.riff) {
+        const lead = (t, m, v, du) => { const len = Math.min(2.1, 0.55 + du * slot * 1.1); put('lead', t, m, v * (S.part === 'B' ? 0.88 : 1), len); if (S.n === 2) put('low', t, m - 12, v * 0.3, len * 0.8); if (S.n === 3 && du >= 2) put('high', t, m + 12, v * 0.26, len * 0.7); };
+        const top = Math.max(...S.riff.filter((x) => x[0] >= slots).map((x) => x[1]));
+        for (let s = 0; s < 4; s++) for (const [sl, d, du] of S.riff) {
+          const second = sl >= slots; if (s === 3 && second) continue;
+          lead(t0 + (2 * s * slots + sl) * slot, tone(S.chords[2 * s + (second ? 1 : 0)], d + (s === 2 && second && top <= 5 ? 2 : 0), M.center), sl % slots === 0 ? 1 : sl % 2 === 0 ? 0.85 : 0.72, du);
+        }
+        [2, 1, 0].forEach((d, i) => lead(t0 + (7 * slots + i * (M.beats === 3 ? 2 : 1)) * slot, tone(S.chords[7], d, M.center), i === 2 ? 1 : 0.8, i === 2 ? slots : 1));
+      }
+      b0 += S.chords.length;
     }
-    // the last bar: home, with the box running down
-    const end = bars * bar, home = inChord(0); let i = near(Math.max(0, at - 3), home);
-    put(end, low(0, 48), 0.85);
-    for (let k = 0; k < 4; k++) { notes.push({ t: end + slot * (k + 0.22 * k * k), m: ladder[i], v: 0.9 - k * 0.1, len: ring(ladder[i]) * (k === 3 ? 1.5 : 1) }); i = near(Math.min(ladder.length - 1, i + 1), home); }
     notes.sort((a, b) => a.t - b.t);
-    return { mood, notes, length: notes[notes.length - 1].t + 3, rest: M.rest[0] + r() * (M.rest[1] - M.rest[0]) };
+    return { mood: name, notes, length: b0 * bar, bounds, bpm, key, riff: ri, middle: rj };
   }
 
   // ---------- playing ----------
-  const LOUD = 0.14;   // one note at full strength; several ring at once
+  const LOUD = 0.11;   // one note of the tune at full strength; several things sound at once
   let on = true; try { on = root.localStorage.getItem('kindlemark.music') !== '0'; } catch (e) { /* no storage: music stays on */ }
-  let ctx = null, out = null, timer = 0, mood = 'title', seen = 'title', cur = null, next = 0, start = 0, played = 0, strips = 0;
-  // one tine of the comb: a soft pure note with a brief bright edge two octaves up, struck hard and left to ring
-  function tine(n, t) {
-    const f = hz(n.m), v = LOUD * n.v, o = ctx.createOscillator(), g = ctx.createGain(), e = ctx.createOscillator(), h = ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + n.len);
-    e.type = 'sine'; e.frequency.setValueAtTime(f * 4, t); h.gain.setValueAtTime(0.0001, t); h.gain.linearRampToValueAtTime(v * 0.16, t + 0.004); h.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(g); g.connect(out); e.connect(h); h.connect(out);
-    o.start(t); o.stop(t + n.len + 0.02); e.start(t); e.stop(t + 0.24);
-    played++;
+  let ctx = null, out = null, timer = 0, mood = 'title', seen = 'title', cur = null, next = 0, start = 0, played = 0, strips = 0, tap = null, thump = null;
+  // the two knocks are worked out once: a card's edge on wood, and the flat of a hand on the Table
+  function kit() {
+    const rate = ctx.sampleRate, make = (secs, fn) => { const b = ctx.createBuffer(1, Math.ceil(secs * rate), rate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = fn(i / rate, i); return b; };
+    let s = 9, prev = 0, ph = 0; const noise = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 2147483648 - 1; };
+    tap = make(0.06, (t) => { const x = noise(), y = x - prev; prev = x; return y * 0.5 * Math.exp(-t / 0.011); });
+    thump = make(0.18, (t, i) => { ph += (58 + 70 * Math.exp(-t / 0.03)) / rate; return Math.sin(2 * Math.PI * ph) * Math.exp(-t / 0.05) * Math.min(1, i / 40); });
+  }
+  const ring = (type, f, t, v, len, attack) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); };
+  const knock = (buf, t, v) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = v; s.connect(g); g.connect(out); s.start(t); };
+  function sound(n, t) {
+    const v = LOUD * n.v; played++;
+    if (n.k === 'tap') return knock(tap, t, v * 1.1);
+    if (n.k === 'thump') return knock(thump, t, v * 1.5);
+    const f = hz(n.m);
+    if (n.k === 'bass') return ring('triangle', f, t, v * 1.25, n.len, 0.008);   // a plucked low string
+    if (n.k === 'arp') return ring('sine', f, t, v * 0.5, n.len, 0.006);
+    // one tine of the comb: a pure note, its octave for body, and a brief bright edge from the pluck
+    ring('sine', f, t, v, n.len, 0.006); ring('sine', f * 2, t, v * 0.2, n.len * 0.55, 0.005); if (n.k === 'lead') ring('sine', f * 4, t, v * 0.14, 0.2, 0.004);
   }
   function tick() {
     timer = 0; if (!on || !ctx) return;
     timer = setTimeout(tick, 180);
     if (ctx.state !== 'running' || (root.document && root.document.hidden)) return;
     const now = ctx.currentTime, moved = seen !== mood && (seen === 'title' || mood === 'title'); seen = mood;
-    if (moved) { cur = null; start = now + 2.5; }   // leaving or reaching the title screen changes the strip at once; war and peace wait for the strip to end
-    if (!cur) { if (now < start) return; cur = strip(mood, (Math.random() * 0x7fffffff) | 0); next = 0; start = now + 0.12; strips++; }
+    if (moved) { cur = null; start = now + 0.5; }   // leaving or reaching the title screen changes the song at once
+    if (!cur) { if (now < start - 0.6) return; if (start < now) start = now + 0.12; cur = strip(mood, (Math.random() * 0x7fffffff) | 0); next = 0; strips++; }   // the next strip is ready before the last one ends, so there is no gap
+    if (cur.mood !== mood && !cur.cut) { cur.cut = true; const b = cur.bounds.find((x) => x > now + 0.6 - start); if (b != null) { cur.notes = cur.notes.filter((n) => n.t < b - 0.02); cur.length = b; } }   // war or peace: the song changes at its next fourth bar
     if (next < cur.notes.length && start + cur.notes[next].t < now - 0.25) start = now + 0.05 - cur.notes[next].t;   // the box was held still (a hidden window): carry on from here
-    while (next < cur.notes.length && start + cur.notes[next].t < now + 0.5) { const n = cur.notes[next++]; tine(n, Math.max(now + 0.01, start + n.t)); }
-    if (next >= cur.notes.length) { start += cur.length + cur.rest; cur = null; }
+    while (next < cur.notes.length && start + cur.notes[next].t < now + 0.5) { const n = cur.notes[next++]; sound(n, Math.max(now + 0.01, start + n.t)); }
+    if (next >= cur.notes.length) { start += cur.length; cur = null; }
   }
   K.music = {
-    strip, MOODS,
+    strip, MOODS, RIFFS,
     on: () => on,
     // Turns the music on or off and remembers the choice.
     set(v) { on = !!v; try { root.localStorage.setItem('kindlemark.music', on ? '1' : '0'); } catch (e) { /* not remembered */ } if (out) out.gain.value = on ? 1 : 0; if (on) { cur = null; start = 0; if (ctx && !timer) tick(); } else { clearTimeout(timer); timer = 0; cur = null; } },
-    // Which kind of strip to play: 'title', 'calm' or 'war'.
+    // Which kind of song to play: 'title', 'calm' or 'war'.
     mood(m) { if (MOODS[m]) mood = m; },
     // Called on a click or key (a browser lets a page make sound only after one) with the function that gives the sound output.
-    wake(audio) { if (!on || timer) return; try { ctx = audio(); if (!out) { out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination); } if (!start) start = ctx.currentTime + 1.2; tick(); } catch (e) { /* no sound output: the game plays without music */ } },
-    state: () => ({ on, mood, playing: !!cur, strips, played }),
+    wake(audio) { if (!on || timer) return; try { ctx = audio(); if (!out) { out = ctx.createGain(); out.gain.value = 1; out.connect(ctx.destination); kit(); } if (!start) start = ctx.currentTime + 0.4; tick(); } catch (e) { /* no sound output: the game plays without music */ } },
+    state: () => ({ on, mood, playing: !!cur, strips, played, bpm: cur ? cur.bpm : 0 }),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
