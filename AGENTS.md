@@ -54,6 +54,7 @@ Release: set the version in `native/Cargo.toml`, write `docs/releases/v<version>
 11. **Saved games must keep loading.** Don't rename the keys in saved data or settings (`kindlemark.*`) without reading the old name too.
 12. The root is an allowlist (`scripts/check-root.sh`). `index.html` is there because a browser opens it and the app reads its markup.
 13. Docs-only changes don't bump the version or publish anything. A release is never replaced.
+15. **The README's user sections say what the player sees and does, not how it is made** (owner, 2026-12-29). No engines, libraries, file formats, checksums or drawing methods outside the Development section. The same goes for release notes.
 14. In messages to the owner, use only two bold markers: **⚠️ ACTION NEEDED:** when their input is required, and **🚀 PUBLISHED:** when a release and its files are verified. End each message with a short status.
 
 ## Cloud agent handoffs

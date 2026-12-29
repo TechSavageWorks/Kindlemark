@@ -29,7 +29,7 @@ For anyone who likes classic turn-based empire building and wants it on one scre
 </tr>
 <tr>
 <td width="33%" valign="top"><h3>⚔️ War, trade and envoys</h3>Garrisons, rivers and walls matter in war; Packtrains run trade routes by themselves.</td>
-<td width="33%" valign="top"><h3>✂️ Made of paper</h3>Torn strips, wool rivers, felt meadows and tacks, all drawn in code and moving the way paper moves.</td>
+<td width="33%" valign="top"><h3>✂️ Made of paper</h3>Torn strips, wool rivers, felt meadows and tacks, all moving the way paper moves.</td>
 <td width="33%" valign="top"><h3>⏩ Quiet turns pass</h3>Standing orders, automatic workers and turns that end themselves when nothing needs you.</td>
 </tr>
 </table>
@@ -69,8 +69,8 @@ For anyone who likes classic turn-based empire building and wants it on one scre
 
 - **Discoveries you can see:** each discovery is announced on its own card. A pleated paper rosette in the color of its age fans open, the discovery's own cut-paper emblem is stamped onto it, the ribbon tails unroll, and what it gives you is pinned up underneath. The first discovery of an age says so.
 - **Craft materials:** rivers are blue wool that runs downstream, tacked at the spring and frayed at the sea. Roads are jute twine and borders are cotton yarn in each people's color. Meadows and groves are felt patches sewn on with a running stitch. Buttons are torn strips of paper, notes are tacked up, and loose panels are held by washi tape.
-- **A map that moves like paper:** rows of paper waves slide against each other, trees rock on their folded feet, beacon flames swap between cut poses, smoke rises as paper puffs and folded birds cross the sky, all stepped about twelve times a second like hand-moved paper. It holds still when reduced motion is on.
-- **A world made of paper:** the mist over new land comes off as one torn piece, worked out from the mist itself so its edge is the tear line it leaves behind, then peeled back and pulled away, and cards are cut, punched, crumpled, burned or left sodden depending on what struck them. All of it stays still if your device asks for reduced motion.
+- **A map that moves like paper:** rows of paper waves slide against each other, trees rock on their folded feet, beacon flames swap between cut poses, smoke rises as paper puffs and folded birds cross the sky, all in small steps, like paper moved by hand. It holds still when reduced motion is on.
+- **A world made of paper:** the mist over new land comes off as one torn piece, peeled back and pulled away, and cards are cut, punched, crumpled, burned or left sodden depending on what struck them. All of it stays still if your device asks for reduced motion.
 - **Automatic saving** after every action, light and dark panels, and mouse, touch and keyboard controls.
 
 ## Screenshots
@@ -120,17 +120,15 @@ Real captures of version 1.0.0, from a game the computer played to turn 85.
 | File | What it is |
 | --- | --- |
 | `Kindlemark.exe` | The game for Windows. One signed file, nothing to install. |
-| `SHA256SUMS` | The SHA-256 of `Kindlemark.exe`, to check your download. |
-
-The Windows app is a native program. It does not use a browser or a web view: the game's own files run inside it on a built-in script engine and are drawn with the graphics card.
+| `SHA256SUMS` | A checksum, for anyone who wants to check their download. |
 
 ## Requirements
 
 - Windows 10 or 11, 64-bit.
-- A graphics card with OpenGL helps. Without one the game draws with the processor instead, which is slower.
+- A graphics card helps. Without one the game still runs, more slowly.
 - About 60 MB of disk space.
 
-The game also runs in a current desktop or phone browser from the source files, with nothing to build.
+The game also runs in a web browser.
 
 ## Getting started
 
@@ -139,7 +137,7 @@ The game also runs in a current desktop or phone browser from the source files, 
 3. Pick a people under **Lead a people**, then press **Start a new world**.
 4. Read the first page of the story, close it, and press **B** to found your first town.
 
-To play in a browser instead, download the source and open `index.html`. The two display fonts load from Google Fonts; without internet the browser uses system fonts.
+To play in a browser instead, download the source and open `index.html`.
 
 ## How to use
 
@@ -169,15 +167,13 @@ To play in a browser instead, download the source and open `index.html`. The two
 
 ## Updates and settings
 
-The Windows app looks for a newer release when it starts, every five minutes while you play and when you come back to it. It only tells you. Nothing is downloaded until you press **Download update**, and nothing is installed until you press **Install and restart**. Before installing, the app checks the download against the release's SHA-256, that it is Kindlemark at the expected version, and that it is signed by the same publisher. The version you had is kept beside the app as `Kindlemark.old.exe`. Automatic checks can be turned off under **About and updates**.
+The Windows app looks for a newer release when it starts, every five minutes while you play and when you come back to it. It only tells you. Nothing is downloaded until you press **Download update**, and nothing is installed until you press **Install and restart**. Before installing, the app checks that the download is the genuine release. The version you had is kept beside the app as `Kindlemark.old.exe`. Automatic checks can be turned off under **About and updates**.
 
 | What | Where |
 | --- | --- |
 | Saved game and settings | `%APPDATA%\Kindlemark\storage.json` |
 | Log | `%APPDATA%\Kindlemark\Kindlemark.log` |
-| Downloaded update, until installed | `%APPDATA%\Kindlemark\update\` |
 | The version you had before an update | `Kindlemark.old.exe`, beside `Kindlemark.exe` |
-| What an update did | `%APPDATA%\Kindlemark\Update.log` |
 | Panels, sound, grid, automatic turn end | **Menu** in the game |
 | Full screen, updates, license notices | **About and updates** on the title screen or in the **Menu** |
 
@@ -186,7 +182,7 @@ In a browser, the saved game and settings stay in that browser.
 ## Troubleshooting
 
 - **Windows asks whether to run the file:** check that the publisher is shown, then choose to run it. The file is signed.
-- **The game feels slow:** it is probably drawing with the processor. Update the graphics driver, then start the game again.
+- **The game feels slow:** update the graphics driver, then start the game again.
 - **No sound:** open **Menu**, make sure sound is on, and press **Test sound**.
 - **Something else:** the log file above says what happened. **About and updates** has a button that shows it.
 
