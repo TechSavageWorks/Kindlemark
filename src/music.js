@@ -1,9 +1,9 @@
 // Kindlemark: music. Beside the Table sits a strip box, a small hand-cranked music box that plays punched paper
-// strips, while a keeper taps the time on the Table's edge with a folded card. Each strip is one song built around a
-// riff: a two-bar figure that comes back over every chord (riff, riff, riff lifted a third, an ending), then a
-// middle part on a second riff, then the first one again. One strip follows another without a break.
-// There are three kinds: the title theme, which is one written-out tune and always the same, bright songs for peace
-// and driving ones for war.
+// strips, while a keeper taps the time on the Table's edge with a folded card. In peace the box is put away and two
+// keepers play instead: a reed pipe over a lap harp. One song follows another without a break.
+// There are three kinds. The title theme is one written-out tune for the box, always the same. The peace song,
+// Mistward, is written out for pipe and harp. War songs are punched new each time around a riff: a two-bar figure
+// that comes back over every chord (riff, riff, riff lifted a third, an ending), a middle part, then the riff again.
 (function (root) {
   'use strict';
   const K = root.K, MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10];
@@ -11,19 +11,8 @@
   // Steps 0, 2, 4 and 7 are the chord itself; 1, 3 and 5 pass between them. Chord notes sit on the strong beats.
   const RIFFS = {
     // four beats to the bar: half-beats 0 to 7, then 8 to 15
-    calm: [
-      [[0, 0, 1], [1, 2, 1], [2, 4, 2], [4, 2, 1], [5, 4, 1], [6, 7, 2], [8, 5, 1], [9, 4, 1], [10, 2, 2], [12, 4, 1], [13, 2, 1], [14, 0, 2]],
-      [[0, 4, 3], [3, 2, 1], [4, 4, 1], [5, 5, 2], [7, 4, 1], [8, 7, 3], [11, 5, 1], [12, 4, 2], [14, 2, 2]],
-      [[0, 0, 1], [1, 2, 1], [2, 4, 1], [3, 7, 1], [4, 4, 1], [5, 2, 1], [6, 4, 2], [8, 5, 1], [9, 4, 1], [10, 2, 1], [11, 4, 1], [12, 2, 2], [14, 0, 2]],
-      [[0, 7, 2], [2, 4, 1], [3, 5, 1], [4, 4, 3], [8, 2, 1], [9, 4, 1], [10, 2, 1], [11, 1, 1], [12, 0, 3]],
-      [[0, 2, 1], [1, 2, 1], [2, 4, 2], [4, 2, 1], [5, 0, 1], [6, 2, 2], [8, 4, 1], [9, 4, 1], [10, 7, 2], [12, 5, 1], [13, 4, 1], [14, 2, 2]],
-      [[0, 4, 1], [1, 5, 1], [2, 4, 1], [3, 2, 1], [4, 0, 2], [6, 2, 2], [8, 4, 1], [9, 5, 1], [10, 7, 1], [11, 5, 1], [12, 4, 4]],
-    ],
     war: [
       [[0, 0, 1], [1, 0, 1], [2, 2, 1], [3, 0, 1], [4, 4, 2], [6, 2, 1], [7, 1, 1], [8, 0, 1], [9, 0, 1], [10, 2, 1], [11, 4, 1], [12, 5, 2], [14, 4, 2]],
-      [[0, 4, 2], [2, 4, 1], [3, 5, 1], [4, 4, 1], [5, 2, 1], [6, 0, 2], [8, 2, 2], [10, 2, 1], [11, 4, 1], [12, 2, 1], [13, 1, 1], [14, 0, 2]],
-      [[0, 0, 3], [3, 2, 1], [4, 4, 3], [7, 2, 1], [8, 5, 1], [9, 4, 1], [10, 2, 1], [11, 4, 1], [12, 0, 4]],
-      [[0, 7, 1], [1, 4, 1], [2, 7, 1], [3, 4, 1], [4, 5, 2], [6, 4, 2], [8, 2, 1], [9, 4, 1], [10, 2, 1], [11, 0, 1], [12, 1, 2], [14, 0, 2]],
     ],
   };
   // The title theme, written out bar by bar: [half-beat it starts on, step of the scale above the home note, length in
@@ -51,21 +40,60 @@
       [[0, 6, 2], [2, 8, 2], [4, 4, 1], [5, 5, 1], [6, 6, 1], [7, 8, 1]],
     ],
   };
+  // A tune written out for pipe and harp, bar by bar: the melody as "note.length" (lengths in sixteenths, sixteen to
+  // the bar; r is a rest) and the chord or two chords under it (m for minor). It is played as the main part, the main
+  // part again with the tune doubled an octave lower, the middle part, and the main part once more with the harp
+  // picking out the long notes an octave above.
+  const TUNES = {
+    mistward: { bpm: 96, lead: 'flute',
+      A: [['e5.8 a5.8', 'Am'], ['c6.12 a5.4', 'F'], ['g5.8 e6.8', 'C'], ['d6.12 b5.4', 'G'],
+          ['c6.8 e6.8', 'Am'], ['a5.4 c6.4 f6.8', 'F'], ['d6.8 e6.4 g#5.4', 'Dm E'], ['a5.16', 'Am']],
+      B: [['a5.4 c6.4 f6.4 e6.4', 'F'], ['d6.8 b5.4 g5.4', 'G'], ['g5.4 b5.4 e6.4 d6.4', 'Em'], ['c6.8 a5.8', 'Am'],
+          ['a5.4 c6.4 f6.4 a6.4', 'F'], ['g6.8 d6.4 b5.4', 'G'], ['e6.4 d6.4 b5.4 g#5.4', 'E'], ['a5.12 r.4', 'Am']] },
+  };
   // keys: home notes to choose from (60 is middle C). bpm: slowest and fastest. A and B: runs of eight chords for the
   // main and middle parts, as steps of the scale from 0. center: the pitch the tune sits around. tune: a written-out tune in place of riffs, always the same song.
+  // piece: a tune written out for pipe and harp, played as it stands.
   const MOODS = {
     title: { keys: [62], minor: false, beats: 4, bpm: [132, 132], center: 72, tune: THEME, A: [[0, 0, 3, 4, 0, 5, 4, 0]], B: [[3, 0, 4, 5, 3, 0, 1, 4]] },
-    calm: { keys: [55, 57, 60, 62, 53], minor: false, beats: 4, bpm: [106, 116], center: 70, A: [[0, 4, 5, 3, 0, 4, 3, 4], [0, 5, 3, 4, 0, 5, 1, 4], [0, 3, 5, 4, 0, 3, 1, 4]], B: [[3, 0, 4, 5, 3, 0, 1, 4], [5, 3, 0, 4, 5, 3, 4, 4]] },
+    calm: { keys: [57], minor: true, beats: 4, bpm: [96, 96], piece: TUNES.mistward },
     war: { keys: [50, 52, 57, 55], minor: true, beats: 4, bpm: [132, 142], center: 67, A: [[0, 5, 6, 4, 0, 5, 3, 4], [0, 6, 5, 4, 0, 3, 6, 4], [0, 0, 5, 6, 0, 0, 3, 4]], B: [[5, 6, 0, 0, 5, 6, 4, 4], [3, 0, 6, 4, 3, 0, 4, 4]] },
   };
   const rng = (seed) => { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+  // Lays out a written tune. Kinds: 'flute' (the pipe; len is how long it is held), 'harp', 'pad' (held chord notes,
+  // very soft) and 'deep' (a low plucked string).
+  const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, bend = (x) => (x === '#' ? 1 : x === 'b' ? -1 : 0);
+  function written(mood, P, key) {
+    const six = 15 / P.bpm, bar = 16 * six, notes = [], bounds = [], put = (k, t, m, v, len) => notes.push({ t, k, m, v, len });
+    const near = (m, c) => { while (m < c - 6) m += 12; while (m >= c + 6) m -= 12; return m; };
+    [['A', 1], ['A', 2], ['B', 0], ['A', 3]].forEach(([part, n], si) => P[part].forEach(([tune, under], b) => {
+      const t0 = (si * 8 + b) * bar; let at = 0; if (b % 4 === 0) bounds.push(t0);
+      for (const tok of tune.split(' ')) {
+        const [name, d] = tok.split('.'), x = /^([a-g])(#|b)?(\d)$/.exec(name), t = t0 + at * six, strong = at % 8 === 0; at += +d;
+        if (!x) continue;   // a rest
+        const m = 12 * (+x[3] + 1) + STEP[x[1]] + bend(x[2]);
+        put(P.lead, t, m, strong ? 1 : 0.85, d * six); if (n === 2) put(P.lead, t, m - 12, 0.35, d * six); if (n === 3 && d >= 4 && m + 12 <= 96) put('harp', t, m + 12, 0.5, 1.1);
+      }
+      const under2 = under.split(' '), span = 16 / under2.length;
+      under2.forEach((c, ci) => {
+        const y = /^([A-G])(#|b)?(m)?$/.exec(c), pc = STEP[y[1].toLowerCase()] + bend(y[2]), third = y[3] ? 3 : 4, tc = t0 + ci * span * six, mid = near(pc, 60);
+        const run = [0, third, 7, 12, third + 12, 19, 24, 19];   // the harp ripples up the chord and turns back
+        for (let i = 0; i < span; i++) put('harp', tc + i * six, mid - 12 + run[i % 8], i % 8 === 0 ? 0.85 : 0.55, 1.1);
+        put('deep', tc, near(pc, 45), 0.7, 2.5); for (const x of [0, third, 7]) put('pad', tc, mid + x, 0.75, span * six);
+      });
+    }));
+    notes.sort((a, b) => a.t - b.t);
+    return { mood, notes, length: 32 * bar, bounds, bpm: P.bpm, key, riff: 0, middle: 0 };
+  }
+
   // Punches one strip. notes: { t: seconds from the start, k: 'lead', 'low' (the tune an octave down), 'high' (an
   // octave up), 'arp', 'bass', 'tap' or 'thump', m: pitch (60 is middle C; none for the last two), v: strength 0 to 1,
   // len: how long it rings }, in order of time. bounds: the times of every fourth bar, where the song may be cut short.
   function strip(mood, seed) {
-    const name = MOODS[mood] ? mood : 'calm', M = MOODS[name], r = rng(M.tune ? 1 : seed), pick = (a) => a[Math.floor(r() * a.length)];
+    const name = MOODS[mood] ? mood : 'calm', M = MOODS[name]; if (M.piece) return written(name, M.piece, M.keys[0]);
+    const r = rng(M.tune ? 1 : seed), pick = (a) => a[Math.floor(r() * a.length)];
     const scale = M.minor ? MIN : MAJ, up = (i) => 12 * Math.floor(i / 7) + scale[((i % 7) + 7) % 7];   // semitones above the home note for step i of the scale
     const key = pick(M.keys), bpm = Math.round(M.bpm[0] + r() * (M.bpm[1] - M.bpm[0])), slots = M.beats * 2, slot = 30 / bpm, bar = slots * slot, notes = [];
     const near = (m, c) => { while (m < c - 6) m += 12; while (m >= c + 6) m -= 12; return m; };
@@ -125,12 +153,22 @@
     thump = make(0.18, (t, i) => { ph += (58 + 70 * Math.exp(-t / 0.03)) / rate; return Math.sin(2 * Math.PI * ph) * Math.exp(-t / 0.05) * Math.min(1, i / 40); });
   }
   const ring = (type, f, t, v, len, attack) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02); };
+  // a held note: it swells, holds and lets go
+  const hold = (type, f, t, to, v, attack, release) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.setValueAtTime(v, Math.max(t + attack, to - 0.01)); g.gain.linearRampToValueAtTime(0.0001, to + release); o.connect(g); g.connect(out); o.start(t); o.stop(to + release + 0.02); return o; };
   const knock = (buf, t, v) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = v; s.connect(g); g.connect(out); s.start(t); };
   function sound(n, t) {
     const v = LOUD * n.v; played++;
     if (n.k === 'tap') return knock(tap, t, v * 1.1);
     if (n.k === 'thump') return knock(thump, t, v * 1.5);
     const f = hz(n.m);
+    if (n.k === 'flute') {   // the pipe: a soft reedy note with its octave, and a slow waver on the long ones
+      const to = t + n.len * 0.95, o = hold('triangle', f, t, to, v * 0.68, 0.045, 0.09); hold('sine', f * 2, t, to, v * 0.136, 0.05, 0.08);
+      if (n.len > 0.42) { let tt = t + 0.2, up = 1; o.frequency.setValueAtTime(f, tt); while (tt + 0.09 < to) { tt += 0.09; o.frequency.linearRampToValueAtTime(f * (1 + 0.006 * up), tt); up = -up; } }
+      return;
+    }
+    if (n.k === 'pad') return void hold('triangle', f, t, t + n.len, v * 0.1, 0.14, 0.22);
+    if (n.k === 'harp') { ring('sine', f, t, v * 0.34, n.len, 0.006); return ring('sine', f * 2, t, v * 0.073, 0.5, 0.006); }
+    if (n.k === 'deep') return ring('triangle', f, t, v * 0.77, n.len, 0.006);
     if (n.k === 'bass') return ring('triangle', f, t, v * 1.25, n.len, 0.008);   // a plucked low string
     if (n.k === 'arp') return ring('sine', f, t, v * 0.5, n.len, 0.006);
     // one tine of the comb: a pure note, its octave for body, and a brief bright edge from the pluck
@@ -149,7 +187,7 @@
     if (next >= cur.notes.length) { start += cur.length; cur = null; }
   }
   K.music = {
-    strip, MOODS, RIFFS,
+    strip, MOODS, RIFFS, TUNES,
     on: () => on,
     // Turns the music on or off and remembers the choice.
     set(v) { on = !!v; try { root.localStorage.setItem('kindlemark.music', on ? '1' : '0'); } catch (e) { /* not remembered */ } if (out) out.gain.value = on ? 1 : 0; if (on) { cur = null; start = 0; if (ctx && !timer) tick(); } else { clearTimeout(timer); timer = 0; cur = null; } },

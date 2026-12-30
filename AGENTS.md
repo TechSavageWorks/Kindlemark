@@ -15,7 +15,7 @@ The same game files run in two places:
 
 ## Layout
 
-- `src/` the game. `data.js` content and numbers, `lore.js` story, `engine.js` rules (no page access, runs in Node), `ai.js` computer players, `art.js` artwork drawn in code, `fog.js` the mist (a WebGL shader with a plain fallback), `board.js` the map, `music.js` the music (tunes made up as it plays, with the same sound building blocks as the effects), `ui.js` panels, keys and saving, `style.css` the look. `scripts.txt` is the list the Windows app embeds, in order.
+- `src/` the game. `data.js` content and numbers, `lore.js` story, `engine.js` rules (no page access, runs in Node), `ai.js` computer players, `art.js` artwork drawn in code, `fog.js` the mist (a WebGL shader with a plain fallback), `board.js` the map, `music.js` the music (written-out tunes and riff songs, with the same sound building blocks as the effects), `ui.js` panels, keys and saving, `style.css` the look. `scripts.txt` is the list the Windows app embeds, in order.
 - `paper/` what stands in for a browser inside the app: `css.js`, `dom.js`, `style.js`, `layout.js`, `paint.js`, `events.js`, `boot.js` (a small page engine that reads `index.html` and `src/style.css`), `gl.js` (the mist shader in Skia's shader language), `sound.js` (sound worked out in software), `page.js` (generated), `native.js` (start-up in the app), `app.js` (the app's own screens: about, updates, full screen, quit). `dev.html` runs the game on Paper in a browser for comparison.
 - `native/` the Windows program in Rust. `build.ps1` builds it; `js/shim.js` is the host's side of the script interface (`KHost`, and `KTest` for tests).
 - `tests/` Node checks. `tools/` two generators. `scripts/` the root check and the CI build, smoke and signing scripts.
@@ -26,7 +26,7 @@ The same game files run in two places:
 ```powershell
 node tests/rules.js; node tests/worlds.js; node tests/trade.js; node tests/review.js   # rules
 node tests/paper.js            # page layer, mist fingerprint, app screens, sound
-node tests/music.js            # the music: 600 tunes checked, one played to memory (never to a speaker)
+node tests/music.js            # the music: every song checked, three minutes played to memory (never to a speaker)
 node tests/simulate.js 6       # complete computer-only games
 node tools/paper-page.js       # rebuild paper/page.js after changing index.html or src/style.css
 node tools/lore-doc.js         # rebuild docs/LORE.md after changing src/lore.js
