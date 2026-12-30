@@ -71,7 +71,7 @@ For anyone who likes classic turn-based empire building and wants it on one scre
 - **Craft materials:** rivers are blue wool that runs downstream, tacked at the spring and frayed at the sea. Roads are jute twine and borders are cotton yarn in each people's color. Meadows and groves are felt patches sewn on with a running stitch. Buttons are torn strips of paper, notes are tacked up, and loose panels are held by washi tape.
 - **A map that moves like paper:** rows of paper waves slide against each other, trees rock on their folded feet, beacon flames swap between cut poses, smoke rises as paper puffs and folded birds cross the sky, all in small steps, like paper moved by hand. It holds still when reduced motion is on.
 - **A world made of paper:** the mist over new land comes off as one torn piece, peeled back and pulled away, and cards are cut, punched, crumpled, burned or left sodden depending on what struck them. All of it stays still if your device asks for reduced motion.
-- **Music at the Table:** in peace, Mistward, a slow, dreaming tune for pipe and harp. At war, a little hand-cranked music box plays a driving song, new each time, with a card tapping the time. The title screen has its own theme. Music has its own switch in the **Menu**.
+- **Music at the Table:** a score for pipe, clay whistle, harp and drum. The title screen opens with The Table Wakes, then What Is Kept. In peace you hear Mistward, slow and dreaming. At war, Gloam at the Edge and The Torn Map take turns with a driving song from a little hand-cranked music box, which is new each time. Music has its own switch in the **Menu**.
 - **Automatic saving** after every action, light and dark panels, and mouse, touch and keyboard controls.
 
 ## Screenshots
